@@ -28,7 +28,7 @@ or 403; outside test environments they do not exist (404).
 `POST /_anye2e/factory`
 
 ```json
-{ "model": "Benefit", "attributes": { "name": "E2E_20260101_1200_ab12cd34" } }
+{ "model": "Benefit", "attributes": { "name": "E2E_20260101_120000_000_w0n01a3" } }
 ```
 
 Answers `201` with `{ "model": "Benefit", "id": 12, "attributes": { ... } }`. Uses the stack's

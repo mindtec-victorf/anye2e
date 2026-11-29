@@ -7,7 +7,7 @@ Specs are Playwright Test files in `e2e/specs/` that import `test` and `expect` 
 | Fixture | Use |
 |---|---|
 | `visit(name, params?)` | Navigate by route name; the impact map follows it. |
-| `stamp()` | Unique value `E2E_<date>_<time>_<suffix>` to mark the data a test creates. |
+| `stamp()` | Unique value `E2E_<date>_<time>_<ms>_w<worker>n<counter><hex>` to mark the data a test creates. |
 | `data.create(model, attributes?)` | Create a record through the adapter; refused when `data` is `ui`. |
 | `track(model, id)` | Record a row created through the screen in the run ledger. |
 | `step.capture(label)` | Full-page screenshot in `medium` and `full` modes. |
