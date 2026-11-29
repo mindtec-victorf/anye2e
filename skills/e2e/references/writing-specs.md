@@ -55,5 +55,7 @@ test('creates and edits a benefit @T-123-R1 @T-123-R2', async ({ visit, page, st
 
 ## Order of cases
 
-1. Persistence golden path. 2. Validations. 3. Forms and modals. 4. Uploads. 5. Profiles.
+1. Persistence golden path. 2. Validations: each required field empty while the others are
+valid, so one rule fails at a time. 3. Forms and modals. 4. Uploads. 5. Profiles: hidden
+buttons and the forbidden action sent directly (`page.request.post(...)`) as the weaker profile.
 6. Navigation. 7. Layout. 8. Edge cases. 9. Regression of adjacent screens.
