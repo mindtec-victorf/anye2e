@@ -1,0 +1,116 @@
+---
+name: e2e
+description: Use when a web change needs end-to-end coverage or QA — writing, running or maintaining a versioned E2E suite, checking what a diff affects, proving the full suite before merging into master, or reviewing request performance. Works on any web stack through AnyE2E (Playwright underneath, official Laravel adapter); the CLI does the work and this skill tells you when and how to use it.
+---
+
+# AnyE2E — versioned end-to-end suites
+
+AnyE2E keeps the E2E suite in the application repository. The CLI selects what a change
+affects, runs it with Playwright, and writes results, performance and requirement coverage
+to `.anye2e/`. You write and maintain specs; you never reimplement what the CLI does.
+
+## Setup
+
+```bash
+npm i -D anye2e @playwright/test
+npx playwright install chromium
+npx anye2e init            # config, example spec, requirements, .gitignore
+npx anye2e doctor          # environment checks
+```
+
+Laravel: also `composer require --dev anye2e/laravel`, set `ANYE2E_TOKEN` in `.env`, then
+`npx anye2e doctor --adapter`. Other stacks: see "Stack without an adapter" below.
+
+What goes into git: `anye2e.config.mjs`, `e2e/specs/`, `e2e/requirements.yaml`,
+`anye2e.map.json`. Everything a run produces stays in `.anye2e/`.
+
+## QA session on a change
+
+1. **Agree on done.** Ask what changed, which screens and profiles matter, what worries the
+   requester and what is out of scope. Record the answer as requirements in
+   `e2e/requirements.yaml` with ids `<ref>-<rule>` (ref = issue or ticket; without one, a
+   feature slug).
+2. **See what exists.** `npx anye2e impact` lists the specs the current diff affects and why.
+3. **Explore the screen** before writing selectors (see "Exploring").
+4. **Write or adjust specs** following [writing specs](references/writing-specs.md): golden
+   persistence path first, tags `@<ref>-<rule>` in titles, `step.capture()` before and after
+   each persistence step.
+5. **Run.** `npx anye2e run --mode medium` for a visual QA report, `--mode basic` for a quick
+   check, `--mode full` for video, HAR and full traces. On failure read the trace and fix the
+   spec or report the bug; never change an assertion to make it pass.
+6. **Refresh the map.** `npx anye2e map`, review the `curated` part, and commit map and specs
+   together.
+7. **Deliver** `.anye2e/runs/<id>/index.html` and `results.json`; a consumer may render its own
+   branded report from `results.json`.
+
+Details, including the black-box variant for remote environments, in
+[QA session](references/qa-session.md).
+
+A throwaway check ("does this screen open?") uses the browser directly, with no spec and no
+report. Ask whether it should become a permanent test; without a yes, nothing goes into git.
+
+## Exploring
+
+Use `agent-browser` to read the screen cheaply before writing a spec:
+
+```bash
+agent-browser --engine lightpanda open http://localhost:8000/benefits
+agent-browser snapshot -i          # accessibility tree with @refs
+agent-browser open http://localhost:8000/benefits && agent-browser screenshot shot.png
+```
+
+Lightpanda gives the accessibility tree without rendering; use the default Chrome engine when
+you need to see the screen. Sessions from AnySSO load with `--state <files.state>`.
+
+## Running before master
+
+The full suite proves a commit. Run it on a clean tree:
+
+```bash
+npx anye2e run --all       # publishes the anye2e/full status on HEAD when the tree is clean
+npx anye2e verify          # exit 0 only when HEAD carries a passing anye2e/full status
+```
+
+A new commit needs a new proof. Other events (`pr`, `push`, `manual`) run only the affected
+specs, as configured in `events` of `anye2e.config.mjs`.
+
+## Impact map
+
+`anye2e.map.json` maps each spec to the files it reaches. `generated` comes from the code
+(route of each `visit()` → handler → imports) and is rewritten by `npx anye2e map`. `curated`
+is yours: add the dependencies the code cannot show (autoloaded classes, events, jobs,
+dynamic calls) when you write or review a spec. `npx anye2e map --check` fails on a stale
+map. Visit screens by route name (`visit('benefits.index')`) so the map can follow them.
+
+## Data rules
+
+- Each spec finds its own data by its own stamp: `const name = stamp()`, then search, filter
+  and assert on that value only.
+- Never count rows, assume an empty list or use "the first row".
+- Nothing is cleaned up. `data.create()` and `track()` feed the run ledger, which reports volume.
+- `data: 'ui'` environments (remote ones) create records through the screen.
+
+## Performance
+
+Every run records each request (TTFB, duration, size, Server-Timing) and Web Vitals per page.
+Budgets in `perf.budgets` warn, or fail with `perf.failOnBudget`. The query count per request
+is the most reliable signal across machines. A regression against the local baseline keeps
+the old baseline until `npx anye2e perf accept`.
+
+## Stack without an adapter
+
+When `npx anye2e init` reports no official adapter:
+
+1. Tell the user the stack has no official adapter yet and that you will build one in
+   `e2e/adapter/`, active only in local and testing environments.
+2. Implement it from [building an adapter](references/building-an-adapter.md).
+3. Run `npx anye2e doctor --adapter` until every check passes; only then use it.
+4. Offer to contribute it to github.com/mindtec-victorf/anye2e. Open an issue or pull request
+   only after an explicit yes.
+
+## Safety
+
+- The host allowlist in `hosts` is enforced before any browser starts; never add production.
+- Test routes exist only where the adapter allows them; `doctor --adapter` proves it.
+- Proof is real or absent: no mocked screens, no reused screenshots, no forged sessions.
+- AnySSO configuration and sessions stay outside the repository; AnyE2E uses them in place.
