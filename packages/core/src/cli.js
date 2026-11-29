@@ -7,6 +7,7 @@ const COMMANDS = {
   run: () => { require('./steps'); return require('./commands/run'); },
   perf: () => require('./commands/perf'),
   report: () => require('./commands/report'),
+  verify: () => require('./commands/verify'),
 };
 
 /** Prints the list of commands. */

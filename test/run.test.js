@@ -131,3 +131,22 @@ test('run writes the requirements matrix and applies the gate', () => {
   const m = JSON.parse(fs.readFileSync(path.join(p.latest(), 'requirements.json'), 'utf8'));
   assert.deepEqual(m.requirements.map((r) => [r.id, r.e2e.status, r.unit.status]), [['T1-R1', 'passed', 'passed'], ['T1-R9', 'missing', 'missing']]);
 });
+
+test('full passing run publishes the commit status; dirty tree skips it', () => {
+  const p = e2eProject(app.baseURL);
+  const log = path.join(p.dir, '..', `gh-${path.basename(p.dir)}.jsonl`);
+  const env = { PATH: `${path.join(__dirname, 'fixtures/bin')}${path.delimiter}${process.env.PATH}`, FAKE_GH_LOG: log };
+  const saved = { ...process.env };
+  Object.assign(process.env, env);
+  try {
+    const res = p.cli('run', '--all');
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.match(res.stdout, /status anye2e\/full: success/);
+    const calls = fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    assert.ok(calls.some((c) => c[1] && c[1].includes('/statuses/') && c.includes('state=success')));
+    fs.appendFileSync(path.join(p.dir, 'README.md'), 'dirty\n');
+    assert.match(p.cli('run', '--all').stdout, /uncommitted changes: status not published/);
+  } finally {
+    process.env = saved;
+  }
+});

@@ -1,9 +1,12 @@
 'use strict';
 const { spawnSync } = require('child_process');
+const { DependencyError } = require('./errors');
 
 /** Runs a git command in a directory and returns its result. */
 function git(cwd, args) {
-  return spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const res = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  if (res.error && res.error.code === 'ENOENT') throw new DependencyError('git is required; install it and run AnyE2E inside a git repository');
+  return res;
 }
 
 /** Tells whether a git reference resolves to a commit. */
