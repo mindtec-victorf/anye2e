@@ -1,0 +1,118 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { selectSpecs } = require('../packages/core/src/select');
+const { DEFAULTS } = require('../packages/core/src/config');
+const { project } = require('./support/project');
+
+const BIN = path.join(__dirname, '../packages/core/bin/anye2e.js');
+const SPECS = [
+  { file: 'e2e/specs/a.spec.ts', routes: ['a.index'], tags: ['T1-R1'], dynamic: false },
+  { file: 'e2e/specs/b.spec.ts', routes: ['b.index'], tags: [], dynamic: false },
+  { file: 'e2e/specs/c.spec.ts', routes: [], tags: [], dynamic: true },
+];
+const MAP = {
+  generated: { 'e2e/specs/a.spec.ts': ['app/A.php', 'e2e/specs/a.spec.ts'], 'e2e/specs/b.spec.ts': ['app/B.php', 'e2e/specs/b.spec.ts'], 'e2e/specs/c.spec.ts': ['e2e/specs/c.spec.ts'] },
+  curated: { 'e2e/specs/b.spec.ts': ['app/Legacy.php'] },
+};
+const CONFIG = { ...DEFAULTS, impact: { ...DEFAULTS.impact, global: ['composer.lock', 'config/**'] } };
+
+/** Runs selection on the fixtures with the given policy and changed files. */
+function sel(files, { policy = 'affected', map = MAP, config = CONFIG, requirements = [], ok = true } = {}) {
+  return selectSpecs({ policy, changes: ok ? { ok: true, files } : { ok: false, reason: 'base-unavailable' }, map, specs: SPECS, config, requirements });
+}
+
+test('policy all selects everything', () => {
+  const s = sel([], { policy: 'all' });
+  assert.equal(s.all, true);
+  assert.equal(s.why, 'policy');
+  assert.equal(s.specs.length, 3);
+});
+
+test('missing map selects everything with no-impact-map', () => {
+  assert.equal(sel(['app/A.php'], { map: null }).why, 'no-impact-map');
+});
+
+test('base unavailable selects everything', () => {
+  assert.equal(sel([], { ok: false }).why, 'base-unavailable');
+});
+
+test('global file selects everything', () => {
+  const s = sel(['config/app.php']);
+  assert.equal(s.all, true);
+  assert.equal(s.why, 'global-file:config/app.php');
+});
+
+test('changed controller selects mapped spec and dynamic spec only', () => {
+  const s = sel(['app/A.php']);
+  assert.equal(s.all, false);
+  assert.deepEqual(s.specs, ['e2e/specs/a.spec.ts', 'e2e/specs/c.spec.ts']);
+  assert.deepEqual(s.reasons['e2e/specs/a.spec.ts'], ['touches:app/A.php']);
+  assert.deepEqual(s.reasons['e2e/specs/c.spec.ts'], ['dynamic-visit']);
+});
+
+test('curated entries select their spec', () => {
+  assert.deepEqual(sel(['app/Legacy.php']).specs, ['e2e/specs/b.spec.ts', 'e2e/specs/c.spec.ts']);
+});
+
+test('deleted file still selects its specs', () => {
+  assert.ok(sel(['app/B.php']).specs.includes('e2e/specs/b.spec.ts'));
+});
+
+test('changed spec is selected', () => {
+  assert.deepEqual(sel(['e2e/specs/b.spec.ts']).reasons['e2e/specs/b.spec.ts'], ['spec-changed', 'touches:e2e/specs/b.spec.ts']);
+});
+
+test('support file under the specs directory selects everything', () => {
+  assert.equal(sel(['e2e/specs/support/login.ts']).why, 'spec-support:e2e/specs/support/login.ts');
+});
+
+test('unmapped source file with matching requirement selects tagged specs', () => {
+  const s = sel(['app/Other.php'], { requirements: [{ id: 'T1-R1', files: ['app/Other*.php'], status: 'active' }] });
+  assert.equal(s.all, false);
+  assert.deepEqual(s.reasons['e2e/specs/a.spec.ts'], ['requirement:T1-R1']);
+});
+
+test('unmapped source file without requirement selects everything', () => {
+  assert.equal(sel(['app/Other.php']).why, 'unmapped:app/Other.php');
+});
+
+test('unmapped none ignores the file', () => {
+  const config = { ...CONFIG, impact: { ...CONFIG.impact, unmapped: 'none' } };
+  assert.deepEqual(sel(['app/Other.php'], { config }).specs, ['e2e/specs/c.spec.ts']);
+});
+
+test('files outside sources are ignored', () => {
+  assert.deepEqual(sel(['README.md', 'docs/guide.md']).specs, ['e2e/specs/c.spec.ts']);
+});
+
+test('cli impact selects the spec touched by a controller change', () => {
+  const { dir, commit } = project();
+  assert.equal(spawnSync(process.execPath, [BIN, 'map'], { cwd: dir }).status, 0);
+  commit('map');
+  const ctrl = path.join(dir, 'app/Http/Controllers/BenefitController.php');
+  fs.writeFileSync(ctrl, fs.readFileSync(ctrl, 'utf8').replace('{\n}', '{\n    public function index() {}\n}'));
+  const res = spawnSync(process.execPath, [BIN, 'impact', '--event', 'manual', '--base', 'base', '--json'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr);
+  const out = JSON.parse(res.stdout);
+  assert.deepEqual(out.selection.specs, ['e2e/specs/benefits.spec.ts']);
+  assert.equal(out.policy, 'affected');
+});
+
+test('cli impact without a map selects everything', () => {
+  const { dir } = project();
+  const out = JSON.parse(spawnSync(process.execPath, [BIN, 'impact', '--base', 'base', '--json'], { cwd: dir, encoding: 'utf8' }).stdout);
+  assert.equal(out.selection.why, 'no-impact-map');
+});
+
+test('cli impact treats unknown route names as dynamic', () => {
+  const { dir, commit } = project({ 'e2e/specs/ghost.spec.ts': "import { test } from 'anye2e';\n\ntest('x', async ({ visit }) => {\n  await visit('ghost.index');\n});\n" });
+  spawnSync(process.execPath, [BIN, 'map'], { cwd: dir });
+  commit('map');
+  fs.writeFileSync(path.join(dir, 'app/Models/Benefit.php'), "<?php\n\nnamespace App\\Models;\n\nfinal class Benefit\n{\n}\n");
+  const out = JSON.parse(spawnSync(process.execPath, [BIN, 'impact', '--base', 'base', '--json'], { cwd: dir, encoding: 'utf8' }).stdout);
+  assert.deepEqual(out.selection.reasons['e2e/specs/ghost.spec.ts'], ['dynamic-visit']);
+});

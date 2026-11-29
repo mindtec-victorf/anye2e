@@ -3,6 +3,7 @@ const { AnyE2EError } = require('./errors');
 
 const COMMANDS = {
   map: () => require('./commands/map'),
+  impact: () => require('./commands/impact'),
 };
 
 /** Prints the list of commands. */
