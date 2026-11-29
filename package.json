@@ -1,0 +1,48 @@
+{
+  "name": "anye2e",
+  "version": "0.0.0",
+  "description": "Versioned end-to-end suites for any web stack: run what a change affects, prove the full suite per commit, and report performance per request.",
+  "license": "PolyForm-Shield-1.0.0",
+  "author": "AnyE2E contributors",
+  "bin": {
+    "anye2e": "packages/core/bin/anye2e.js"
+  },
+  "main": "packages/core/src/fixtures.js",
+  "exports": {
+    ".": "./packages/core/src/fixtures.js",
+    "./config": "./packages/core/src/config.js",
+    "./reporter": "./packages/core/src/reporter.js",
+    "./global-setup": "./packages/core/src/auth.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "packages/core/",
+    "skills/",
+    ".claude-plugin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "yaml": "2.8.1"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.50"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.0"
+  },
+  "keywords": ["e2e", "testing", "playwright", "laravel", "impact-analysis", "claude-code", "plugin", "agent"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mindtec-victorf/anye2e.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mindtec-victorf/anye2e/issues"
+  }
+}

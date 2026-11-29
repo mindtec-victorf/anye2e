@@ -1,0 +1,12 @@
+{
+  "name": "anye2e",
+  "owner": { "name": "AnyE2E contributors" },
+  "plugins": [
+    {
+      "name": "anye2e",
+      "source": "./",
+      "description": "Versioned end-to-end suites for any web stack, written and maintained by your agent."
+    }
+  ],
+  "metadata": { "description": "AnyE2E — versioned end-to-end suites that run what a change affects." }
+}
