@@ -11,7 +11,15 @@ Specs are Playwright Test files in `e2e/specs/` that import `test` and `expect` 
 | `data.create(model, attributes?)` | Create a record through the adapter; refused when `data` is `ui`. |
 | `track(model, id)` | Record a row created through the screen in the run ledger. |
 | `step.capture(label)` | Full-page screenshot in `medium` and `full` modes. |
-| `test.use({ profile })` | Run as a configured profile. |
+| `test.use({ profile })` | Run as a configured profile; call it at file or `test.describe` level, never inside a test. Without it, the first profile in the config is used. |
+
+## Getting the id of a record created through the screen
+
+`track(model, id)` needs the id the application gave the record. Read it from what the screen
+already exposes, in this order: the URL after saving (`/benefits/12` or `?id=12`), a link or
+`data-id` on the new row (`getByRole('row', { name }).getByRole('link', { name: 'Edit' })`'s
+`href`), or the JSON response when the form posts with `fetch`. When none exposes it, skip
+`track()`: the stamp still identifies the record and the ledger is only a volume report.
 
 ## Selectors and waits
 
@@ -34,12 +42,13 @@ test('creates and edits a benefit @T-123-R1 @T-123-R2', async ({ visit, page, st
   await step.capture('list before');
   await page.getByRole('link', { name: 'New benefit' }).click();
   await page.getByLabel('Name').fill(name);
-  const saved = page.waitForResponse((r) => r.url().includes('/benefits') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Save' }).click();
-  track('Benefit', (await (await saved).json()).id);
   await visit('benefits.index');
   await page.getByPlaceholder('Search').fill(name);
-  await expect(page.getByRole('row', { name })).toBeVisible();
+  const row = page.getByRole('row', { name });
+  await expect(row).toBeVisible();
+  const href = await row.getByRole('link', { name: 'Edit' }).getAttribute('href');
+  track('Benefit', href.match(/\/(\d+)\//)[1]);
   await step.capture('list after');
 });
 ```

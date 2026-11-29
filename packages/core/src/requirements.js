@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('fs');
+const path = require('path');
 const YAML = require('yaml');
 const { ConfigError } = require('./errors');
 
@@ -8,7 +9,13 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*-[A-Za-z0-9._-]+$/;
 /** Loads and validates the requirements file, returning an empty list when it does not exist. */
 function loadRequirements(file) {
   if (!file || !fs.existsSync(file)) return [];
-  const doc = YAML.parse(fs.readFileSync(file, 'utf8')) || {};
+  let doc;
+  try {
+    doc = YAML.parse(fs.readFileSync(file, 'utf8')) || {};
+  } catch (e) {
+    const line = e.linePos && e.linePos[0] ? ` at line ${e.linePos[0].line}` : '';
+    throw new ConfigError(`${path.relative(process.cwd(), file) || file}: invalid YAML${line} (${e.message.split('\n')[0]}); quote titles that contain quotes or colons`);
+  }
   const list = doc.requirements || [];
   const seen = new Set();
   return list.map((r) => {

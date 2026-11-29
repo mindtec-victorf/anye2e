@@ -6,7 +6,8 @@ A QA session turns a change into permanent specs plus a report.
 
 - Agree on the definition of done: what was implemented, which screens, profiles and data,
   what worries the requester, what is out of scope. Without it, the verdict is opinion.
-- Write the rules as requirements (`<ref>-<rule>`) in `e2e/requirements.yaml`. Removed rules
+- Write the rules as requirements (`<ref>-<rule>`) in `e2e/requirements.yaml`; quote titles
+  that contain quotes or colons (`title: 'Total "sum": all rows'`). Removed rules
   get `status: retired`; never delete them.
 - If unit tests exist for the rules, point `requirements.unitReports` at their JUnit files so
   the matrix shows both sides.

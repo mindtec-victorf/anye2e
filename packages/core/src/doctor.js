@@ -37,7 +37,8 @@ async function environmentChecks(config) {
     check('impact map', async () => {
       if (!config.adapter.routes) return { level: 'warn', detail: 'no adapter configured; affected runs fall back to tags or all' };
       const res = await checkMap(config);
-      must(res.fresh, res.missing ? 'anye2e.map.json is missing; run "npx anye2e map"' : `anye2e.map.json is stale: ${res.changed.join(', ')}`);
+      if (res.missing) return { level: 'warn', detail: 'no anye2e.map.json yet; run "npx anye2e map" and commit it' };
+      must(res.fresh, `anye2e.map.json is stale: ${res.changed.join(', ')}; run "npx anye2e map"`);
     }),
     check('git hygiene', () => {
       const tracked = trackedUnder(config.outDir, config.cwd);

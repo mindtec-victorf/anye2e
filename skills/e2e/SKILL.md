@@ -15,6 +15,7 @@ to `.anye2e/`. You write and maintain specs; you never reimplement what the CLI 
 npm i -D anye2e @playwright/test
 npx playwright install chromium
 npx anye2e init            # config, example spec, requirements, .gitignore
+npx anye2e map             # first impact map (doctor warns until it exists)
 npx anye2e doctor          # environment checks
 ```
 
@@ -63,6 +64,9 @@ Lightpanda gives the accessibility tree without rendering; use the default Chrom
 you need to see the screen. Sessions from AnySSO load with `--state <files.state>`.
 
 ## Watching and controlling a run
+
+`run` checks that the application answers before starting the browser; start it first, in the
+same shell call when your tool runner does not keep background processes alive.
 
 Every run logs each step to `.anye2e/runs/<id>/events.ndjson` (`run`, `plan`, `playwright`,
 `suite`, `test_begin`, `test_end`, `post`, `done`). Long runs go to the background; read their

@@ -134,3 +134,12 @@ test('renamed file still selects the specs that reached its old path', () => {
   const committed = JSON.parse(spawnSync(process.execPath, [BIN, 'impact', '--base', 'mapped', '--json'], { cwd: dir, encoding: 'utf8' }).stdout);
   assert.deepEqual(committed.selection.specs, ['e2e/specs/benefits.spec.ts']);
 });
+
+test('cli impact explains why everything was selected', () => {
+  const { dir } = project();
+  const none = spawnSync(process.execPath, [BIN, 'impact', '--base', 'base'], { cwd: dir, encoding: 'utf8' });
+  assert.match(none.stdout, /no impact map yet; run "npx anye2e map" and commit it/);
+  spawnSync(process.execPath, [BIN, 'map'], { cwd: dir });
+  const noBase = spawnSync(process.execPath, [BIN, 'impact', '--base', 'origin/nope'], { cwd: dir, encoding: 'utf8' });
+  assert.match(noBase.stdout, /base origin\/nope is not available locally; fetch it or pass --base <ref>/);
+});

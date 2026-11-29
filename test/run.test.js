@@ -162,3 +162,10 @@ test('traces never contain the adapter token', () => {
     assert.ok(!res.stdout.includes('secret'), `token found in ${z}`);
   }
 });
+
+test('run stops early with a clear message when the app is not reachable', () => {
+  const p = e2eProject('http://127.0.0.1:9');
+  const res = p.cli('run', '--all');
+  assert.equal(res.status, 3);
+  assert.match(res.stderr, /application is not reachable at http:\/\/127\.0\.0\.1:9.*start it/);
+});
