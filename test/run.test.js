@@ -107,3 +107,12 @@ test('host outside allowlist exits 4 before spawning playwright', () => {
   assert.equal(res.status, 4);
   assert.ok(!fs.existsSync(path.join(p.dir, '.anye2e/runs')));
 });
+
+test('run evaluates performance and fails on budget when configured', () => {
+  const p = e2eProject(app.baseURL, { config: ", perf: { budgets: { queries: 1 }, failOnBudget: true }" });
+  const res = p.cli('run', '--all');
+  assert.equal(res.status, 1);
+  assert.match(res.stdout, /perf budget: .* queries 4 > 1/);
+  assert.ok(fs.existsSync(path.join(p.latest(), 'perf-summary.json')));
+  assert.ok(fs.existsSync(path.join(p.dir, '.anye2e/baseline')));
+});
