@@ -1,0 +1,27 @@
+'use strict';
+const { AnyE2EError } = require('./errors');
+
+const COMMANDS = {
+  map: () => require('./commands/map'),
+};
+
+/** Prints the list of commands. */
+function usage() {
+  return `Usage: anye2e <command> [options]\n\nCommands:\n${Object.keys(COMMANDS).map((c) => `  ${c}`).join('\n')}\n`;
+}
+
+/** Dispatches a CLI invocation to its command and returns the exit code. */
+async function main(argv) {
+  const [name, ...rest] = argv;
+  if (!name || name === '--help' || name === '-h') { process.stdout.write(usage()); return name ? 0 : 2; }
+  const load = COMMANDS[name];
+  if (!load) { process.stderr.write(`unknown command "${name}"\n${usage()}`); return 2; }
+  try {
+    return await load().run(rest);
+  } catch (e) {
+    if (e instanceof AnyE2EError) { process.stderr.write(`anye2e: ${e.message}\n`); return e.exitCode; }
+    throw e;
+  }
+}
+
+module.exports = { main, COMMANDS };
