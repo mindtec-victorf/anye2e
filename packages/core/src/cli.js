@@ -4,7 +4,8 @@ const { AnyE2EError } = require('./errors');
 const COMMANDS = {
   map: () => require('./commands/map'),
   impact: () => require('./commands/impact'),
-  run: () => require('./commands/run'),
+  run: () => { require('./steps'); return require('./commands/run'); },
+  perf: () => require('./commands/perf'),
 };
 
 /** Prints the list of commands. */
