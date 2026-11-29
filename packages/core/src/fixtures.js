@@ -44,7 +44,29 @@ function appendLedger(model, id) {
   if (ledger) fs.appendFileSync(ledger, `${JSON.stringify({ model, id })}\n`);
 }
 
+/** Reads the prepared profile sessions of the run, or an empty record when none were prepared. */
+function sessions() {
+  const file = runtimeContext().sessionsFile;
+  return file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+}
+
 const test = base.test.extend({
+  profile: [null, { option: true }],
+
+  storageState: async ({ profile }, use) => {
+    const all = sessions();
+    const name = profile || Object.keys(all)[0];
+    if (profile && !all[profile]) throw new Error(`profile "${profile}" has no prepared session; add it to "profiles" in anye2e.config.mjs`);
+    await use(name ? all[name].storageState : undefined);
+  },
+
+  sessionInit: [async ({ context, profile }, use) => {
+    const all = sessions();
+    const name = profile || Object.keys(all)[0];
+    if (name && all[name] && all[name].initScript) await context.addInitScript({ path: all[name].initScript });
+    await use();
+  }, { auto: true }],
+
   routes: [async ({}, use) => {
     await use(JSON.parse(fs.readFileSync(runtimeContext().routesFile, 'utf8')));
   }, { scope: 'worker' }],

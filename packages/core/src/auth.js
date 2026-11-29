@@ -1,0 +1,70 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { spawn } = require('child_process');
+const { request } = require('@playwright/test');
+const { AuthError } = require('./errors');
+
+const ANYSSO_SCHEMA = 'anysso.login/1';
+
+/** Logs a profile in through the adapter login route and saves its storage state under the output directory. */
+async function appSession(config, name, profile, outDir) {
+  const ctx = await request.newContext({ baseURL: config.baseURL, ignoreHTTPSErrors: true });
+  try {
+    const res = await ctx.post('/_anye2e/login', { data: { user: profile.user, attributes: profile.attributes || {} }, headers: { 'X-AnyE2E-Token': process.env.ANYE2E_TOKEN || '' } });
+    if (!res.ok()) throw new AuthError(`login for profile "${name}" failed with HTTP ${res.status()} at /_anye2e/login; check ANYE2E_TOKEN and the adapter`);
+    const file = path.join(outDir, 'state', `${name}.json`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    await ctx.storageState({ path: file });
+    return { storageState: file, initScript: null };
+  } finally {
+    await ctx.dispose();
+  }
+}
+
+/** Runs a command and resolves with its exit code and standard output. */
+function capture(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'inherit'], shell: process.platform === 'win32' });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', (e) => reject(new AuthError(`could not start "${cmd}": ${e.message}; install AnySSO or set auth.anyssoCommand`)));
+    child.on('close', (code) => resolve({ code, out }));
+  });
+}
+
+/** Logs a profile in through AnySSO and returns the session files it produced, used in place. */
+async function anyssoSession(config, name, profile) {
+  const args = ['login', config.baseURL, '--user', profile.user || name, '--json'];
+  const configPath = config.auth.anyssoConfig || process.env.ANYSSO_CONFIG;
+  if (configPath) args.push('--config', configPath);
+  const { out } = await capture(config.auth.anyssoCommand || 'anysso', args);
+  const last = out.trim().split('\n').filter(Boolean).pop() || '';
+  let result;
+  try { result = JSON.parse(last); } catch (_) { throw new AuthError(`AnySSO did not end with a JSON line for profile "${name}"`); }
+  if (result.schema !== ANYSSO_SCHEMA) throw new AuthError(`AnySSO answered schema ${result.schema}; AnyE2E expects ${ANYSSO_SCHEMA}`);
+  if (!result.ok) throw new AuthError(`AnySSO login failed for profile "${name}": ${result.message || result.reason}`, { reason: result.reason, hints: result.hints || [] });
+  return { storageState: result.files.state, initScript: result.kind === 'storage' ? result.files.initScript : null };
+}
+
+/** Prepares a session for every configured profile and records their file paths in sessions.json. */
+async function prepareSessions(config, { outDir }) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const entries = Object.entries(config.profiles || {});
+  const make = config.auth.provider === 'anysso' ? (n, p) => anyssoSession(config, n, p) : (n, p) => appSession(config, n, p, outDir);
+  const sessions = Object.fromEntries(await Promise.all(entries.map(async ([n, p]) => [n, await make(n, p)])));
+  fs.writeFileSync(path.join(outDir, 'sessions.json'), JSON.stringify(sessions, null, 2));
+  return sessions;
+}
+
+/** Playwright global setup that prepares the profile sessions of the current run. */
+async function globalSetup() {
+  const { runtimeContext } = require('./context');
+  const { loadConfig } = require('./config');
+  const ctx = runtimeContext();
+  const config = await loadConfig(ctx.cwd, { env: ctx.env || undefined });
+  await prepareSessions(config, { outDir: path.dirname(ctx.sessionsFile) });
+}
+
+module.exports = globalSetup;
+module.exports.prepareSessions = prepareSessions;

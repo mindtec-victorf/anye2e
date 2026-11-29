@@ -1,0 +1,24 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const mode = process.env.FAKE_ANYSSO_MODE || 'ok-cookie';
+const home = process.env.FAKE_ANYSSO_HOME;
+if (process.env.FAKE_ANYSSO_ARGS) fs.appendFileSync(process.env.FAKE_ANYSSO_ARGS, `${JSON.stringify(process.argv.slice(2))}\n`);
+const user = process.argv[process.argv.indexOf('--user') + 1];
+const dir = path.join(home, 'sessions', 'localhost', user);
+fs.mkdirSync(dir, { recursive: true });
+fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ cookies: [{ name: 'session', value: `sso-${user}`, domain: '127.0.0.1', path: '/', expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' }], origins: [] }));
+fs.writeFileSync(path.join(dir, 'init.js'), "if (location.origin !== 'x') {}\n");
+const files = { state: path.join(dir, 'state.json'), cookies: path.join(dir, 'cookies.json'), sessionStorage: path.join(dir, 'session-storage.json'), initScript: path.join(dir, 'init.js') };
+console.log('progress line');
+if (mode === 'fail') {
+  console.log(JSON.stringify({ schema: 'anysso.login/1', ok: false, stage: 'route', reason: 'route_landed_on_login', message: 'landed on login', hints: ['check the test login route'] }));
+  process.exit(1);
+}
+if (mode === 'badschema') {
+  console.log(JSON.stringify({ schema: 'other/9', ok: true }));
+  process.exit(0);
+}
+console.log(JSON.stringify({ schema: 'anysso.login/1', ok: true, stage: 'ready', method: 'cached', kind: mode === 'ok-storage' ? 'storage' : 'cookie', user, files }));
