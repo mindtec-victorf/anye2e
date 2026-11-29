@@ -44,6 +44,22 @@ function newStamp() {
   return `E2E_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}_${crypto.randomBytes(4).toString('hex')}`;
 }
 
+/** Posts JSON outside the browser and Playwright tracing, so headers such as the adapter token never reach a trace. */
+function postJson(url, body, headers, insecure) {
+  const client = url.protocol === 'https:' ? require('https') : require('http');
+  const payload = JSON.stringify(body);
+  return new Promise((resolve, reject) => {
+    const req = client.request(url, { method: 'POST', rejectUnauthorized: !insecure, headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload), ...headers } }, (res) => {
+      let data = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => { data += c; });
+      res.on('end', () => resolve({ status: res.statusCode, body: data }));
+    });
+    req.on('error', reject);
+    req.end(payload);
+  });
+}
+
 /** Appends a created record to the run ledger. */
 function appendLedger(model, id) {
   const { ledger } = runtimeContext();
@@ -109,13 +125,14 @@ const test = base.test.extend({
     await use(appendLedger);
   },
 
-  data: async ({ request }, use) => {
+  data: async ({}, use) => {
     await use({
       create: async (model, attributes = {}) => {
-        if (runtimeContext().data === 'ui') throw new Error("data.create is unavailable when data is 'ui'; create the record through the screen");
-        const res = await request.post('/_anye2e/factory', { data: { model, attributes }, headers: { 'X-AnyE2E-Token': process.env.ANYE2E_TOKEN || '' } });
-        if (!res.ok()) throw new Error(`data.create("${model}") failed with HTTP ${res.status()}: ${(await res.text()).slice(0, 200)}`);
-        const rec = await res.json();
+        const ctx = runtimeContext();
+        if (ctx.data === 'ui') throw new Error("data.create is unavailable when data is 'ui'; create the record through the screen");
+        const res = await postJson(new URL('/_anye2e/factory', ctx.baseURL), { model, attributes }, { 'X-AnyE2E-Token': process.env.ANYE2E_TOKEN || '' }, ctx.insecure === true);
+        if (res.status < 200 || res.status >= 300) throw new Error(`data.create("${model}") failed with HTTP ${res.status}: ${res.body.slice(0, 200)}`);
+        const rec = JSON.parse(res.body);
         appendLedger(model, rec.id);
         return rec;
       },
@@ -137,20 +154,27 @@ const test = base.test.extend({
     const requests = [];
     const pages = [];
     const pending = [];
+    let closed = false;
     page.on('requestfinished', (req) => {
+      if (closed) return;
       pending.push((async () => {
-        const res = await req.response();
-        const t = req.timing();
-        const sizes = await req.sizes().catch(() => ({ responseBodySize: 0 }));
-        requests.push({
-          url: req.url(),
-          method: req.method(),
-          status: res ? res.status() : 0,
-          ttfbMs: t.responseStart >= 0 && t.requestStart >= 0 ? Math.round(t.responseStart - t.requestStart) : null,
-          durationMs: t.responseEnd >= 0 ? Math.round(t.responseEnd) : null,
-          bytes: sizes.responseBodySize,
-          serverTiming: parseServerTiming(res && (await res.allHeaders())['server-timing']),
-        });
+        try {
+          const res = await req.response();
+          const t = req.timing();
+          const sizes = await req.sizes();
+          const headers = res ? await res.allHeaders() : {};
+          requests.push({
+            url: req.url(),
+            method: req.method(),
+            status: res ? res.status() : 0,
+            ttfbMs: t.responseStart >= 0 && t.requestStart >= 0 ? Math.round(t.responseStart - t.requestStart) : null,
+            durationMs: t.responseEnd >= 0 ? Math.round(t.responseEnd) : null,
+            bytes: sizes.responseBodySize,
+            serverTiming: parseServerTiming(headers['server-timing']),
+          });
+        } catch (_) {
+          requests.push({ url: req.url(), method: req.method(), status: 0, ttfbMs: null, durationMs: null, bytes: 0, serverTiming: [], incomplete: true });
+        }
       })());
     });
     await page.exposeFunction('__anye2eReport', (v) => { pages.push(v); });
@@ -158,6 +182,7 @@ const test = base.test.extend({
     await use();
     const last = await page.evaluate(() => window.__anye2eVitals).catch(() => null);
     if (last && !pages.some((p) => p.url === last.url && p.ttfbMs === last.ttfbMs)) pages.push(last);
+    closed = true;
     await Promise.all(pending);
     await testInfo.attach('anye2e-perf', { body: JSON.stringify({ requests, pages }), contentType: 'application/json' });
   }, { auto: true }],

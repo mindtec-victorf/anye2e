@@ -1,4 +1,5 @@
 'use strict';
+const fs = require('fs');
 const { ConfigError } = require('./errors');
 
 const NAMES = ['pr', 'push', 'manual'];
@@ -7,6 +8,13 @@ const NAMES = ['pr', 'push', 'manual'];
 function defaultBranch(refExists) {
   if (!refExists || refExists('origin/master')) return 'origin/master';
   return refExists('origin/main') ? 'origin/main' : 'origin/master';
+}
+
+/** Reads the pre-push SHA of a GitHub push event, or null when the push created the branch. */
+function pushedFrom(env) {
+  if (!env.GITHUB_EVENT_PATH || !fs.existsSync(env.GITHUB_EVENT_PATH)) return null;
+  const before = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, 'utf8')).before;
+  return before && !/^0+$/.test(before) ? before : null;
 }
 
 /** Resolves the event of this run from an explicit flag or the CI environment, with the base to diff against. */
@@ -25,7 +33,7 @@ function resolveEvent({ flag, base, env = process.env, refExists } = {}) {
   } else {
     name = 'manual';
   }
-  const fallback = name === 'pr' && target ? `origin/${target}` : name === 'push' ? 'HEAD~1' : defaultBranch(refExists);
+  const fallback = name === 'pr' && target ? `origin/${target}` : name === 'push' ? pushedFrom(env) || '@{upstream}' : defaultBranch(refExists);
   return { name, target, base: base || fallback };
 }
 

@@ -32,7 +32,7 @@ function buildMap({ specs, routes, cwd, sources, previous }) {
     const files = [spec.file];
     for (const name of spec.routes) {
       const route = byName.get(name);
-      if (route && route.file) files.push(...dependencyClosure(route.file, { cwd, sources }));
+      if (route && route.file && !path.isAbsolute(route.file) && fs.existsSync(path.join(cwd, route.file))) files.push(...dependencyClosure(route.file, { cwd, sources }));
     }
     generated[spec.file] = files;
   }
@@ -64,6 +64,25 @@ function readMap(config) {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 }
 
+/** Reads the impact map as it was committed at a git reference, or null when it did not exist there. */
+function readMapAt(config, ref) {
+  const res = require('child_process').spawnSync('git', ['show', `${ref}:${config.map}`], { cwd: config.cwd, encoding: 'utf8' });
+  if (res.status !== 0) return null;
+  try { return JSON.parse(res.stdout); } catch (_) { return null; }
+}
+
+/** Unites several maps so a spec reaches every file any of them lists, keeping paths that were renamed or deleted. */
+function mergeMaps(...maps) {
+  const present = maps.filter(Boolean);
+  if (!present.length) return null;
+  const unite = (key) => {
+    const out = {};
+    for (const m of present) for (const [spec, files] of Object.entries(m[key] || {})) out[spec] = [...(out[spec] || []), ...files];
+    return canonicalRecord(out);
+  };
+  return { schema: SCHEMA, inputs: present[0].inputs, generated: unite('generated'), curated: unite('curated') };
+}
+
 /** Computes the current map of a project from its code, carrying the curated entries of the stored map. */
 async function currentMap(config) {
   const specs = discoverSpecs(config.cwd, config.specs);
@@ -89,4 +108,4 @@ async function refreshMap(config) {
   return current;
 }
 
-module.exports = { SCHEMA, buildMap, computeInputs, serializeMap, readMap, currentMap, checkMap, refreshMap, unresolvedRoutes };
+module.exports = { SCHEMA, readMapAt, mergeMaps, buildMap, computeInputs, serializeMap, readMap, currentMap, checkMap, refreshMap, unresolvedRoutes };

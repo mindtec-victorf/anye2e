@@ -40,6 +40,11 @@ const server = http.createServer(async (req, res) => {
     return json(res, 404, {});
   }
   if (url.pathname === '/echo-headers') return json(res, 200, req.headers);
+  if (url.pathname === '/slow') {
+    res.writeHead(200, { 'content-type': 'text/plain' });
+    res.write('a');
+    return setTimeout(() => res.end('b'), Number(url.searchParams.get('ms') || 150));
+  }
   if (url.pathname === '/benefits') {
     res.writeHead(200, { 'content-type': 'text/html', ...timing });
     const rows = records.filter((r) => r.model === 'Benefit').map((r) => `<li>${r.attributes.name || r.id}</li>`).join('');

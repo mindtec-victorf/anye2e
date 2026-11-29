@@ -53,7 +53,7 @@ async function run(argv) {
   fs.writeFileSync(routesFile, JSON.stringify(config.adapter.routes ? await loadRouteTable(config) : []));
   const abs = (p) => (p ? path.resolve(config.cwd, p) : null);
   const context = {
-    cwd: config.cwd, env: config.env, baseURL: config.baseURL, mode, data: config.data, runDir, routesFile,
+    cwd: config.cwd, env: config.env, baseURL: config.baseURL, insecure: config.insecure === true, mode, data: config.data, runDir, routesFile,
     ledger: path.join(runDir, 'ledger.jsonl'), sessionsFile: path.join(runDir, 'sessions.json'),
     networkReplay: values['record-network'] ? null : abs(config.network.replay),
     networkRecord: values['record-network'] ? abs(config.network.replay) : null,

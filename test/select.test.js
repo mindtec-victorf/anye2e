@@ -116,3 +116,21 @@ test('cli impact treats unknown route names as dynamic', () => {
   const out = JSON.parse(spawnSync(process.execPath, [BIN, 'impact', '--base', 'base', '--json'], { cwd: dir, encoding: 'utf8' }).stdout);
   assert.deepEqual(out.selection.reasons['e2e/specs/ghost.spec.ts'], ['dynamic-visit']);
 });
+
+test('renamed file still selects the specs that reached its old path', () => {
+  const { dir, git, commit } = project();
+  spawnSync(process.execPath, [BIN, 'map'], { cwd: dir });
+  commit('map');
+  git('tag', 'mapped');
+  git('mv', 'app/Models/Benefit.php', 'app/Models/Perk.php');
+  fs.writeFileSync(path.join(dir, 'app/Models/Perk.php'), "<?php\n\nnamespace App\\Models;\n\nclass Perk\n{\n}\n");
+  const ctrl = path.join(dir, 'app/Http/Controllers/BenefitController.php');
+  fs.writeFileSync(ctrl, fs.readFileSync(ctrl, 'utf8').replace('Models\\Benefit', 'Models\\Perk'));
+  const live = JSON.parse(spawnSync(process.execPath, [BIN, 'impact', '--base', 'mapped', '--json'], { cwd: dir, encoding: 'utf8' }).stdout);
+  assert.equal(live.selection.all, false, live.selection.why);
+  assert.deepEqual(live.selection.specs, ['e2e/specs/benefits.spec.ts']);
+  spawnSync(process.execPath, [BIN, 'map'], { cwd: dir });
+  commit('rename');
+  const committed = JSON.parse(spawnSync(process.execPath, [BIN, 'impact', '--base', 'mapped', '--json'], { cwd: dir, encoding: 'utf8' }).stdout);
+  assert.deepEqual(committed.selection.specs, ['e2e/specs/benefits.spec.ts']);
+});

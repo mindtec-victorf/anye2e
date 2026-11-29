@@ -106,3 +106,11 @@ test('cli map --check exits 1 on a missing map', () => {
   assert.equal(check.status, 1);
   assert.match(check.stdout + check.stderr, /missing/);
 });
+
+test('route files that are absolute or missing do not break the map', () => {
+  const { dir } = project();
+  const specs = [{ file: 'e2e/specs/benefits.spec.ts', routes: ['benefits.index', 'benefits.edit'] }];
+  const routes = [{ name: 'benefits.index', uri: '/b', methods: ['GET'], file: '/elsewhere/BenefitController.php' }, { name: 'benefits.edit', uri: '/e', methods: ['GET'], file: 'app/Gone.php' }];
+  const map = buildMap({ specs, routes, cwd: dir, sources: ['app'] });
+  assert.deepEqual(map.generated['e2e/specs/benefits.spec.ts'], ['e2e/specs/benefits.spec.ts']);
+});
