@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { runtimeContext } = require('./context');
+const { createEvents } = require('./events');
 
 const TAG = /@([A-Za-z0-9][A-Za-z0-9._-]*)/g;
 
@@ -17,6 +18,24 @@ class AnyE2EReporter {
     this.tests = [];
     this.perf = {};
     this.startedAt = new Date().toISOString();
+    this.emit = this.ctx.eventsFile ? createEvents(this.ctx.eventsFile, this.ctx.startedAtMs) : () => {};
+  }
+
+  /** Records how many tests the run will execute. */
+  onBegin(config, suite) {
+    this.emit('suite', { total: suite.allTests().length });
+  }
+
+  /** Records that a test started. */
+  onTestBegin(test) {
+    this.emit('test_begin', this.identify(test));
+  }
+
+  /** Returns the spec path and title of a test. */
+  identify(test) {
+    const spec = path.relative(this.ctx.cwd, test.location.file).split(path.sep).join('/');
+    const titles = test.titlePath().slice(test.titlePath().indexOf(path.basename(test.location.file)) + 1);
+    return { spec, title: titles.join(' › ') };
   }
 
   /** Records the outcome, captures and performance data of a finished test. */
@@ -48,6 +67,7 @@ class AnyE2EReporter {
       error: result.error ? String(result.error.message || result.error.value || '').replace(/\u001b\[[0-9;]*m/g, '') : null,
     };
     if (existing >= 0) this.tests[existing] = entry; else this.tests.push(entry);
+    this.emit('test_end', { spec: entry.spec, title: entry.title, status: entry.status, durationMs: entry.durationMs, error: entry.error ? entry.error.split('\n')[0] : null });
   }
 
   /** Writes results.json and the per-spec performance files when the run ends. */

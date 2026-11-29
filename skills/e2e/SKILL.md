@@ -62,6 +62,22 @@ agent-browser open http://localhost:8000/benefits && agent-browser screenshot sh
 Lightpanda gives the accessibility tree without rendering; use the default Chrome engine when
 you need to see the screen. Sessions from AnySSO load with `--state <files.state>`.
 
+## Watching and controlling a run
+
+Every run logs each step to `.anye2e/runs/<id>/events.ndjson` (`run`, `plan`, `playwright`,
+`suite`, `test_begin`, `test_end`, `post`, `done`). Long runs go to the background; read their
+state instead of waiting blind:
+
+```bash
+npx anye2e run --all --json        # last stdout line: anye2e.run/1 result (ok, counts, paths)
+npx anye2e status                  # stage, done/total, running tests, failures so far
+npx anye2e status --json           # the same as anye2e.state/1
+npx anye2e stop                    # ends the latest run; its state becomes "stopped"
+```
+
+`--events` streams the event lines to stdout while the run happens. A failure listed by
+`status` can be investigated before the run ends.
+
 ## Running before master
 
 The full suite proves a commit. Run it on a clean tree:

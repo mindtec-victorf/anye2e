@@ -39,8 +39,10 @@
 | Command | Does |
 |---|---|
 | `npx anye2e init [--run-on local\|ci] [--hook]` | Scaffold config, example spec, requirements, workflow or hook. |
-| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network]` | Select, run and report. |
+| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network] [--events] [--json]` | Select, run and report; `--events` streams the event log, `--json` ends with the run result. |
 | `npx anye2e impact [--json]` | Show the selection and its reasons. |
+| `npx anye2e status [--run id] [--json]` | State of the latest run from its event log. |
+| `npx anye2e stop [--run id]` | Stop a running run. |
 | `npx anye2e map [--check]` | Write or check `anye2e.map.json`. |
 | `npx anye2e verify [--sha HEAD]` | Check the `anye2e/full` status of a commit. |
 | `npx anye2e report [--run id]` | Regenerate the HTML report. |

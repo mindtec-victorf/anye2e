@@ -10,6 +10,8 @@ const COMMANDS = {
   perf: () => require('./commands/perf'),
   report: () => require('./commands/report'),
   verify: () => require('./commands/verify'),
+  status: () => require('./commands/status'),
+  stop: () => require('./commands/stop'),
 };
 
 /** Prints the list of commands. */
