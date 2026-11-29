@@ -1,0 +1,51 @@
+# Configuration
+
+`anye2e.config.mjs` exports `defineConfig({...})`. Every key is optional except `baseURL`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `baseURL` | — | Application under test. |
+| `runOn` | `'local'` | `'local'` (developer machine) or `'ci'` (generated workflow). |
+| `hosts` | `localhost`, `127.0.0.1`, `*.test`, `*.localhost` | Allowlist checked before any browser starts. |
+| `specs` | `'e2e/specs'` | Spec directory. |
+| `events` | `{ 'pr:master': 'all', pr, push, manual: 'affected' }` | Policy per event; `<event>:<branch>` wins over `<event>`. |
+| `impact.sources` | `['app','src','resources','lib']` | Directories followed by the impact map. |
+| `impact.global` | `[]` | Globs whose change runs everything. |
+| `impact.unmapped` | `'tagged-then-all'` | Changed source file outside the map: `tagged-then-all`, `all` or `none`. |
+| `adapter.routes` | `null` | Command printing the route table. |
+| `adapter.token` | `null` | Token for test routes; usually `process.env.ANYE2E_TOKEN`. |
+| `adapter.productionProbe` | `null` | Non-test URL where test routes must be absent. |
+| `profiles` | `{}` | `name: { user, attributes? }` sessions prepared before the run. |
+| `auth.provider` | `'app'` | `'app'` (adapter login) or `'anysso'`. |
+| `auth.anyssoConfig` | `null` | AnySSO config path outside the repository; `$ANYSSO_CONFIG` also works. |
+| `data` | `'adapter'` | `'adapter'` or `'ui'` (create records through the screen). |
+| `modes.default` | `'basic'` | `basic`, `medium` or `full`. |
+| `perf.budgets` | `{}` | `ttfb`, `lcp`, `cls`, `inp`, `queries`. |
+| `perf.failOnBudget` | `false` | Turn budget hits into a failed run. |
+| `perf.regressionThreshold` | `0.25` | Ratio over the local baseline that counts as a regression. |
+| `requirements.file` | `'e2e/requirements.yaml'` | Requirement list. |
+| `requirements.unitReports` | `[]` | Globs of unit JUnit reports. |
+| `requirements.gate` | `null` | `'every-requirement-has-passing-e2e'` fails full runs with uncovered requirements. |
+| `network.replay` | `null` | Directory of recorded HAR files replayed instead of a live API. |
+| `status.context` | `'anye2e/full'` | Commit status name. |
+| `status.publish` | `'auto'` | `'auto'` or `'off'`. |
+| `status.reportUrl` | `null` | Link template with `{run}` and `{sha}`. |
+| `insecure` | `false` | Accept invalid TLS certificates. |
+| `playwright` | `{}` | JSON values merged into the generated Playwright config. |
+| `environments` | `{}` | Named overrides selected with `--env <name>`. |
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `npx anye2e init [--run-on local\|ci] [--hook]` | Scaffold config, example spec, requirements, workflow or hook. |
+| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network]` | Select, run and report. |
+| `npx anye2e impact [--json]` | Show the selection and its reasons. |
+| `npx anye2e map [--check]` | Write or check `anye2e.map.json`. |
+| `npx anye2e verify [--sha HEAD]` | Check the `anye2e/full` status of a commit. |
+| `npx anye2e report [--run id]` | Regenerate the HTML report. |
+| `npx anye2e perf accept [--spec path]` | Accept pending performance baselines. |
+| `npx anye2e doctor [--adapter]` | Environment or adapter conformance checks. |
+
+Exit codes: `0` ok, `1` tests or checks failed, `2` usage or config error, `3` missing
+dependency, `4` host refused.
