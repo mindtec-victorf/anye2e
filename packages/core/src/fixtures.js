@@ -1,0 +1,122 @@
+'use strict';
+const fs = require('fs');
+const crypto = require('crypto');
+const base = require('@playwright/test');
+const { runtimeContext } = require('./context');
+const { installVitals } = require('./vitals');
+
+/** Fills the {param} and {param?} placeholders of a route URI. */
+function fillUri(uri, params = {}) {
+  return uri.replace(/\{(\w+)(\?)?\}/g, (_, key, optional) => {
+    if (params[key] !== undefined) return encodeURIComponent(params[key]);
+    if (optional) return '';
+    throw new Error(`missing route parameter "${key}" for ${uri}`);
+  }).replace(/\/+$/, '') || '/';
+}
+
+/** Parses a Server-Timing header into its metric entries. */
+function parseServerTiming(header) {
+  if (!header) return [];
+  return header.split(',').map((part) => {
+    const [name, ...params] = part.trim().split(';').map((s) => s.trim());
+    const entry = { name, dur: null, desc: '' };
+    for (const p of params) {
+      const eq = p.indexOf('=');
+      const k = eq < 0 ? p : p.slice(0, eq);
+      const val = eq < 0 ? '' : p.slice(eq + 1).replace(/^"|"$/g, '');
+      if (k === 'dur') entry.dur = Number(val);
+      if (k === 'desc') entry.desc = val;
+    }
+    return entry;
+  }).filter((e) => e.name);
+}
+
+/** Builds a unique, sortable stamp that identifies data created by one test. */
+function newStamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `E2E_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}_${crypto.randomBytes(4).toString('hex')}`;
+}
+
+/** Appends a created record to the run ledger. */
+function appendLedger(model, id) {
+  const { ledger } = runtimeContext();
+  if (ledger) fs.appendFileSync(ledger, `${JSON.stringify({ model, id })}\n`);
+}
+
+const test = base.test.extend({
+  routes: [async ({}, use) => {
+    await use(JSON.parse(fs.readFileSync(runtimeContext().routesFile, 'utf8')));
+  }, { scope: 'worker' }],
+
+  visit: async ({ page, routes }, use) => {
+    await use(async (name, params) => {
+      const route = routes.find((r) => r.name === name);
+      if (!route) throw new Error(`unknown route "${name}"; check the route table with your adapter command`);
+      return page.goto(fillUri(route.uri, params), { waitUntil: 'load' });
+    });
+  },
+
+  stamp: async ({}, use) => {
+    await use(newStamp);
+  },
+
+  track: async ({}, use) => {
+    await use(appendLedger);
+  },
+
+  data: async ({ request }, use) => {
+    await use({
+      create: async (model, attributes = {}) => {
+        if (runtimeContext().data === 'ui') throw new Error("data.create is unavailable when data is 'ui'; create the record through the screen");
+        const res = await request.post('/_anye2e/factory', { data: { model, attributes }, headers: { 'X-AnyE2E-Token': process.env.ANYE2E_TOKEN || '' } });
+        if (!res.ok()) throw new Error(`data.create("${model}") failed with HTTP ${res.status()}: ${(await res.text()).slice(0, 200)}`);
+        const rec = await res.json();
+        appendLedger(model, rec.id);
+        return rec;
+      },
+    });
+  },
+
+  step: async ({ page }, use, testInfo) => {
+    await use({
+      capture: async (label) => {
+        if (runtimeContext().mode === 'basic') return;
+        const file = testInfo.outputPath(`${String(testInfo.attachments.length).padStart(2, '0')}-${label.replace(/[^\w-]+/g, '-')}.png`);
+        await page.screenshot({ path: file, fullPage: true });
+        await testInfo.attach(`capture:${label}`, { path: file, contentType: 'image/png' });
+      },
+    });
+  },
+
+  perf: [async ({ page }, use, testInfo) => {
+    const requests = [];
+    const pages = [];
+    const pending = [];
+    page.on('requestfinished', (req) => {
+      pending.push((async () => {
+        const res = await req.response();
+        const t = req.timing();
+        const sizes = await req.sizes().catch(() => ({ responseBodySize: 0 }));
+        requests.push({
+          url: req.url(),
+          method: req.method(),
+          status: res ? res.status() : 0,
+          ttfbMs: t.responseStart >= 0 && t.requestStart >= 0 ? Math.round(t.responseStart - t.requestStart) : null,
+          durationMs: t.responseEnd >= 0 ? Math.round(t.responseEnd) : null,
+          bytes: sizes.responseBodySize,
+          serverTiming: parseServerTiming(res && (await res.allHeaders())['server-timing']),
+        });
+      })());
+    });
+    await page.exposeFunction('__anye2eReport', (v) => { pages.push(v); });
+    await page.addInitScript(installVitals);
+    await use();
+    const last = await page.evaluate(() => window.__anye2eVitals).catch(() => null);
+    if (last && !pages.some((p) => p.url === last.url && p.ttfbMs === last.ttfbMs)) pages.push(last);
+    await Promise.all(pending);
+    await testInfo.attach('anye2e-perf', { body: JSON.stringify({ requests, pages }), contentType: 'application/json' });
+  }, { auto: true }],
+});
+
+module.exports = { test, expect: base.expect, fillUri, parseServerTiming, newStamp };

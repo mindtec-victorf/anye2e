@@ -1,0 +1,5 @@
+[
+  { "name": "benefits.index", "uri": "/benefits", "methods": ["GET"], "file": "app/Http/Controllers/BenefitController.php" },
+  { "name": "benefits.edit", "uri": "/benefits/{id}/edit", "methods": ["GET"], "file": "app/Http/Controllers/BenefitController.php" },
+  { "name": "benefits.show", "uri": "/benefits/{id}/{tab?}", "methods": ["GET"], "file": "app/Http/Controllers/BenefitController.php" }
+]
