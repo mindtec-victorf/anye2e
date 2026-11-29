@@ -1,0 +1,21 @@
+# Changelog
+
+## 1.0.0
+
+- `anye2e run` selects specs per event: the full suite for pull requests into master, the
+  affected specs elsewhere, configurable in `anye2e.config.mjs`.
+- Versioned impact map `anye2e.map.json`: generated from routes, handlers and imports (PHP,
+  JavaScript/TypeScript, Python), plus curated entries; `anye2e map --check` detects a stale map.
+- Three modes: `basic`, `medium` (captures) and `full` (video, HAR, traces).
+- Fixtures for route-name navigation, unique data stamps, adapter-backed data creation,
+  captures, profiles and performance capture.
+- Performance per request and per page with budgets and a local baseline (`anye2e perf accept`).
+- Requirement matrix from tagged specs and unit JUnit reports, with an optional gate.
+- Self-contained HTML report per run.
+- `anye2e/full` commit status on clean full runs and `anye2e verify` to require it.
+- Network recording and replay for front ends without a live API.
+- Profile sessions from the adapter login route or from AnySSO (`anysso.login/1`), optional.
+- `anye2e init` and `anye2e doctor`, including adapter conformance checks.
+- Laravel adapter `anye2e/laravel` for Laravel 8–13: route table, guarded test data and login
+  routes, Server-Timing with query counts, `anye2e:prepare`.
+- Claude Code skill `e2e` for QA sessions, spec writing and adapter building.
