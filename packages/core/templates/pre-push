@@ -1,0 +1,2 @@
+#!/bin/sh
+npx anye2e run --event push

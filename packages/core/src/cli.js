@@ -2,6 +2,8 @@
 const { AnyE2EError } = require('./errors');
 
 const COMMANDS = {
+  init: () => require('./commands/init'),
+  doctor: () => require('./commands/doctor'),
   map: () => require('./commands/map'),
   impact: () => require('./commands/impact'),
   run: () => { require('./steps'); return require('./commands/run'); },
