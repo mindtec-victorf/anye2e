@@ -1,9 +1,15 @@
 'use strict';
 const fs = require('fs');
+const path = require('path');
 const crypto = require('crypto');
 const base = require('@playwright/test');
 const { runtimeContext } = require('./context');
 const { installVitals } = require('./vitals');
+
+/** Turns a path or title into a file-name-safe slug. */
+function slug(text) {
+  return text.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+}
 
 /** Fills the {param} and {param?} placeholders of a route URI. */
 function fillUri(uri, params = {}) {
@@ -53,17 +59,33 @@ function sessions() {
 const test = base.test.extend({
   profile: [null, { option: true }],
 
-  storageState: async ({ profile }, use) => {
+  storageState: async ({ profile }, use, testInfo) => {
     const all = sessions();
     const name = profile || Object.keys(all)[0];
     if (profile && !all[profile]) throw new Error(`profile "${profile}" has no prepared session; add it to "profiles" in anye2e.config.mjs`);
+    if (name) testInfo.annotations.push({ type: 'profile', description: name });
     await use(name ? all[name].storageState : undefined);
   },
 
-  sessionInit: [async ({ context, profile }, use) => {
+  contextOptions: async ({ contextOptions }, use, testInfo) => {
+    if (runtimeContext().mode !== 'full') return use(contextOptions);
+    const har = testInfo.outputPath('network.har');
+    await use({ ...contextOptions, recordHar: { path: har } });
+    if (fs.existsSync(har)) await testInfo.attach('anye2e-har', { path: har, contentType: 'application/json' });
+  },
+
+  sessionInit: [async ({ context, profile }, use, testInfo) => {
+    const ctx = runtimeContext();
+    const harDir = ctx.networkRecord || ctx.networkReplay;
+    const har = harDir && path.join(harDir, `${slug(path.relative(ctx.cwd, testInfo.file))}--${slug(testInfo.titlePath.slice(1).join(' '))}.har`);
     const all = sessions();
     const name = profile || Object.keys(all)[0];
     if (name && all[name] && all[name].initScript) await context.addInitScript({ path: all[name].initScript });
+    if (ctx.networkRecord) await context.routeFromHAR(har, { update: true, updateContent: 'embed' });
+    else if (ctx.networkReplay) {
+      if (!fs.existsSync(har)) throw new Error(`no recorded network for this test (${path.relative(ctx.cwd, har)}); run "npx anye2e run --record-network" against a live API`);
+      await context.routeFromHAR(har, { notFound: 'abort' });
+    }
     await use();
   }, { auto: true }],
 

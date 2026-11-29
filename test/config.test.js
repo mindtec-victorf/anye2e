@@ -45,3 +45,8 @@ test('non-http baseURL throws ConfigError', async () => {
 test('missing config file throws ConfigError', async () => {
   await assert.rejects(loadConfig(tmpDir()), (e) => e instanceof ConfigError && /anye2e\.config\.mjs not found/.test(e.message));
 });
+
+test('TLS verification stays on unless insecure is set', async () => {
+  const dir = tmpDir({ 'anye2e.config.mjs': "export default { baseURL: 'https://localhost:8443' };\n" });
+  assert.equal((await loadConfig(dir)).insecure, false);
+});
