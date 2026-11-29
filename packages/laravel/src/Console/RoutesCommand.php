@@ -56,7 +56,8 @@ class RoutesCommand extends Command
     /** Converts an absolute path to a POSIX path relative to the repository root. */
     private function relative(string $path): string
     {
-        $root = rtrim(str_replace('\\', '/', $this->laravel['config']->get('anye2e.root') ?: base_path()), '/').'/';
+        $configured = $this->laravel['config']->get('anye2e.root') ?: base_path();
+        $root = rtrim(str_replace('\\', '/', realpath($configured) ?: $configured), '/').'/';
         $path = str_replace('\\', '/', realpath($path) ?: $path);
 
         return str_starts_with($path, $root) ? substr($path, strlen($root)) : $path;

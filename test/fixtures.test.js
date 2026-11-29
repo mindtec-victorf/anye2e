@@ -44,3 +44,8 @@ test('data.create refuses when data is ui', () => {
   assert.notEqual(run.status, 0);
   assert.match(run.stdout, /data\.create is unavailable when data is 'ui'; create the record through the screen/);
 });
+
+test('requests that finish while the test ends do not fail it', () => {
+  const run = runFixtureSpecs({ baseURL: app.baseURL, specs: 'test/fixtures/pw/late.spec.js' });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+});

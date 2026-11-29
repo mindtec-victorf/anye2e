@@ -1,6 +1,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { tmpDir } = require('./support/tmp');
 const { resolveEvent, policyFor } = require('../packages/core/src/event');
 const { DEFAULTS } = require('../packages/core/src/config');
 
@@ -15,9 +18,21 @@ test('pull request to homolog is affected', () => {
   assert.equal(policyFor(DEFAULTS, ev), 'affected');
 });
 
-test('push uses the previous commit as base', () => {
-  const ev = resolveEvent({ env: { GITHUB_EVENT_NAME: 'push', GITHUB_REF_NAME: 'feature' } });
-  assert.deepEqual(ev, { name: 'push', target: 'feature', base: 'HEAD~1' });
+test('push in ci diffs against the before sha of the event', () => {
+  const file = path.join(tmpDir(), 'event.json');
+  fs.writeFileSync(file, JSON.stringify({ before: 'a'.repeat(40) }));
+  const ev = resolveEvent({ env: { GITHUB_EVENT_NAME: 'push', GITHUB_REF_NAME: 'feature', GITHUB_EVENT_PATH: file } });
+  assert.deepEqual(ev, { name: 'push', target: 'feature', base: 'a'.repeat(40) });
+});
+
+test('push of a new branch in ci falls back to the upstream', () => {
+  const file = path.join(tmpDir(), 'event.json');
+  fs.writeFileSync(file, JSON.stringify({ before: '0'.repeat(40) }));
+  assert.equal(resolveEvent({ env: { GITHUB_EVENT_NAME: 'push', GITHUB_EVENT_PATH: file } }).base, '@{upstream}');
+});
+
+test('local push diffs against the upstream branch', () => {
+  assert.equal(resolveEvent({ flag: 'push', env: {} }).base, '@{upstream}');
 });
 
 test('no flag and no ci is manual', () => {

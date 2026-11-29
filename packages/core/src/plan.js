@@ -2,7 +2,7 @@
 const { resolveEvent, policyFor } = require('./event');
 const { changedFiles, refExists } = require('./git');
 const { discoverSpecs } = require('./specs');
-const { readMap, checkMap, refreshMap, currentMap, unresolvedRoutes } = require('./map');
+const { readMap, readMapAt, mergeMaps, checkMap, refreshMap, currentMap, unresolvedRoutes } = require('./map');
 const { loadRouteTable } = require('./routes');
 const { selectSpecs } = require('./select');
 
@@ -20,9 +20,11 @@ async function planRun(config, { event: flag, base, all = false, write = false, 
       const routes = await loadRouteTable(config);
       const unresolved = unresolvedRoutes(specs, routes);
       specs = specs.map((s) => (unresolved[s.file] ? { ...s, dynamic: true } : s));
-      if (mapStatus.fresh) map = readMap(config);
-      else if (write) { map = (await refreshMap(config)).map; mapStatus.refreshed = true; }
-      else map = (await currentMap(config)).map;
+      const stored = readMap(config);
+      let current = stored;
+      if (!mapStatus.fresh && write) { current = (await refreshMap(config)).map; mapStatus.refreshed = true; }
+      else if (!mapStatus.fresh) current = (await currentMap(config)).map;
+      map = mergeMaps(current, stored, readMapAt(config, event.base));
     }
   }
   const changes = policy === 'all' ? { ok: true, files: [] } : changedFiles(event.base, cwd);

@@ -151,3 +151,14 @@ test('full passing run publishes the commit status; dirty tree skips it', () => 
     process.env = saved;
   }
 });
+
+test('traces never contain the adapter token', () => {
+  const p = e2eProject(app.baseURL, { specs: { 'e2e/specs/data.spec.ts': "import { test } from 'anye2e';\n\ntest('creates', async ({ data }) => {\n  await data.create('Benefit', { name: 'x' });\n});\n" } });
+  assert.equal(p.cli('run', '--all', '--mode', 'full').status, 0);
+  const zips = require('child_process').execFileSync('find', [p.latest(), '-name', 'trace.zip'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  assert.ok(zips.length >= 1);
+  for (const z of zips) {
+    const res = require('child_process').spawnSync('unzip', ['-p', z], { encoding: 'latin1', maxBuffer: 256 * 1024 * 1024 });
+    assert.ok(!res.stdout.includes('secret'), `token found in ${z}`);
+  }
+});
