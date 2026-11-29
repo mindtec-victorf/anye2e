@@ -64,7 +64,8 @@ test('empty selection exits 0 with message', () => {
 
 test('medium mode records captures with paths relative to the run', () => {
   const p = e2eProject(app.baseURL);
-  assert.equal(p.cli('run', '--all', '--mode', 'medium').status, 0);
+  const res = p.cli('run', '--all', '--mode', 'medium');
+  assert.equal(res.status, 0, res.stdout + res.stderr);
   const cap = results(p).tests.find((t) => t.spec === 'e2e/specs/benefits.spec.ts').captures[0];
   assert.equal(cap.label, 'list');
   assert.ok(!path.isAbsolute(cap.path));
