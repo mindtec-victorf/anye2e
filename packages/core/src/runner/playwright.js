@@ -39,16 +39,16 @@ function writePlaywrightConfig({ config, mode, runDir }) {
   return file;
 }
 
-/** Runs Playwright Test on the selected spec files and resolves with its exit code. */
-function runPlaywright({ config, files, mode, shard, runDir, contextFile }) {
+/** Starts Playwright Test on the selected spec files and returns the child process with a promise of its exit code. */
+function runPlaywright({ config, files, mode, shard, runDir, contextFile, quiet }) {
   const cli = playwrightCli(config.cwd);
   const cfg = writePlaywrightConfig({ config, mode, runDir });
   const args = [cli, 'test', '-c', cfg, ...files.map((f) => `${escapeRegExp(f)}$`)];
   if (shard) args.push('--shard', shard);
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, args, { cwd: config.cwd, stdio: 'inherit', env: { ...process.env, ANYE2E_CONTEXT: contextFile } });
-    child.on('close', (code) => resolve({ exitCode: code === null ? 1 : code }));
-  });
+  const child = spawn(process.execPath, args, { cwd: config.cwd, stdio: ['ignore', quiet ? 'pipe' : 'inherit', 'inherit'], env: { ...process.env, ANYE2E_CONTEXT: contextFile } });
+  if (quiet) child.stdout.pipe(process.stderr);
+  const done = new Promise((resolve) => child.on('close', (code) => resolve({ exitCode: code === null ? 1 : code })));
+  return { child, done };
 }
 
 module.exports = { runPlaywright, writePlaywrightConfig, playwrightCli };

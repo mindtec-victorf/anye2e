@@ -33,3 +33,22 @@ With `auth.provider: 'anysso'`, AnyE2E runs `anysso login <baseURL> --user <user
 and reads the last stdout line. On `ok: true` it uses `files.state` as the storage state and,
 when `kind` is `storage`, `files.initScript` as an init script, both in place. On `ok: false`
 it stops the run and reports `reason` and `hints`.
+
+## Event log — `.anye2e/runs/<id>/events.ndjson`
+
+One JSON line per step, each with `ts`, `elapsedMs` and `stage`: `run` (`id`, `pid`, `sha`,
+`mode`, `version`), `plan` (`event`, `policy`, `selected`, `all`, `why`, `mapRefreshed`),
+`playwright` (`pid`), `suite` (`total`), `test_begin` and `test_end` (`spec`, `title`, and on end
+`status`, `durationMs`, `error`), `post` (`step`, `code`), `stop_requested`, `error` (`message`)
+and `done` (`ok`, `code`, `stopped`).
+
+## `anye2e.state/1` — `npx anye2e status --json`
+
+The event log folded into `state` (`running`, `passed`, `failed`, `stopped`, `interrupted`),
+`stage`, `id`, `pid`, `policy`, `total`, `done`, `passed`, `failed`, `skipped`, `current[]` (tests
+running now), `failures[]` and `result` (the `done` event).
+
+## `anye2e.run/1` — last line of `npx anye2e run --json`
+
+`ok`, `id`, `policy`, `selected`, `passed`, `failed`, `skipped`, `status` (commit status state
+when published) and the run-relative `results`, `report` and `events` paths.

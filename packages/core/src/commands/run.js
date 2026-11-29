@@ -9,12 +9,13 @@ const { loadRouteTable } = require('../routes');
 const { headSha } = require('../git');
 const { runPlaywright } = require('../runner/playwright');
 const { loadRequirements } = require('../requirements');
+const { createEvents } = require('../events');
 
 const POST_RUN = [];
 
-/** Registers a step that runs after Playwright finishes, receiving the run state and returning an exit code contribution. */
-function afterRun(step) {
-  POST_RUN.push(step);
+/** Registers a named step that runs after Playwright finishes and returns an exit code contribution. */
+function afterRun(name, step) {
+  POST_RUN.push({ name, step });
 }
 
 /** Builds the identifier of a run from the time and the current commit. */
@@ -24,52 +25,119 @@ function runId(sha) {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${(sha || 'nosha').slice(0, 7)}`;
 }
 
-/** Runs the specs selected for the current event and writes results, performance and reports under .anye2e. */
+/** Streams new lines of a growing file to standard output until stopped. */
+function tail(file) {
+  let offset = 0;
+  const flush = () => {
+    if (!fs.existsSync(file)) return;
+    const size = fs.statSync(file).size;
+    if (size <= offset) return;
+    const fd = fs.openSync(file, 'r');
+    const buf = Buffer.alloc(size - offset);
+    fs.readSync(fd, buf, 0, buf.length, offset);
+    fs.closeSync(fd);
+    offset = size;
+    process.stdout.write(buf);
+  };
+  const timer = setInterval(flush, 100);
+  return () => { clearInterval(timer); flush(); };
+}
+
+/** Counts the outcomes recorded in a run's results.json. */
+function outcomes(runDir) {
+  const file = path.join(runDir, 'results.json');
+  const tests = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).tests : [];
+  const count = (st) => tests.filter((t) => t.status === st).length;
+  return { passed: count('passed'), failed: count('failed'), skipped: count('skipped') };
+}
+
+/** Runs the specs selected for the current event, logging every step to the run's event file. */
 async function run(argv) {
   const { values } = parseArgs({
     args: argv,
     options: {
       event: { type: 'string' }, base: { type: 'string' }, all: { type: 'boolean' }, mode: { type: 'string' },
       shard: { type: 'string' }, env: { type: 'string' }, 'record-network': { type: 'boolean' },
+      events: { type: 'boolean' }, json: { type: 'boolean' },
     },
   });
+  const say = (msg) => (values.json ? process.stderr : process.stdout).write(msg);
   const config = await loadConfig(process.cwd(), { env: values.env });
   assertHostAllowed(config.baseURL, config.hosts);
   const mode = values.mode || config.modes.default;
-  if (!['basic', 'medium', 'full'].includes(mode)) { process.stderr.write(`anye2e: --mode must be basic, medium or full\n`); return 2; }
-  const requirements = loadRequirements(path.join(config.cwd, config.requirements.file));
-  const plan = await planRun(config, { event: values.event, base: values.base, all: values.all, write: true, requirements });
-  if (plan.mapStatus.refreshed) process.stdout.write(`${config.map} refreshed (${plan.mapStatus.changed.join(', ') || 'route table changed'}); commit it with your specs\n`);
-  const s = plan.selection;
-  if (!s.specs.length) { process.stdout.write(`no specs selected (${s.why})\n`); return 0; }
-  process.stdout.write(s.all ? `running all ${s.specs.length} specs (${s.why})\n` : `running ${s.specs.length} affected spec(s)\n`);
+  if (!['basic', 'medium', 'full'].includes(mode)) { process.stderr.write('anye2e: --mode must be basic, medium or full\n'); return 2; }
 
   const sha = headSha(config.cwd);
   const outDir = path.join(config.cwd, config.outDir);
   const id = runId(sha);
   const runDir = path.join(outDir, 'runs', id);
   fs.mkdirSync(runDir, { recursive: true });
-  const routesFile = path.join(runDir, 'routes.json');
-  fs.writeFileSync(routesFile, JSON.stringify(config.adapter.routes ? await loadRouteTable(config) : []));
-  const abs = (p) => (p ? path.resolve(config.cwd, p) : null);
-  const context = {
-    cwd: config.cwd, env: config.env, baseURL: config.baseURL, insecure: config.insecure === true, mode, data: config.data, runDir, routesFile,
-    ledger: path.join(runDir, 'ledger.jsonl'), sessionsFile: path.join(runDir, 'sessions.json'),
-    networkReplay: values['record-network'] ? null : abs(config.network.replay),
-    networkRecord: values['record-network'] ? abs(config.network.replay) : null,
-    run: { id, event: plan.event, policy: plan.policy, mode, sha },
-    selection: s,
-  };
-  if (context.networkRecord) fs.mkdirSync(context.networkRecord, { recursive: true });
-  const contextFile = path.join(runDir, 'context.json');
-  fs.writeFileSync(contextFile, JSON.stringify(context, null, 2));
   fs.writeFileSync(path.join(outDir, 'runs', 'latest'), `${id}\n`);
+  const startedAtMs = Date.now();
+  const eventsFile = path.join(runDir, 'events.ndjson');
+  const emit = createEvents(eventsFile, startedAtMs);
+  const stopTail = values.events ? tail(eventsFile) : () => {};
+  const rel = (p) => path.relative(config.cwd, p);
+  const result = { schema: 'anye2e.run/1', ok: false, id, policy: null, selected: 0, passed: 0, failed: 0, skipped: 0, status: null, results: rel(path.join(runDir, 'results.json')), report: rel(path.join(runDir, 'index.html')), events: rel(eventsFile) };
+  const finish = (code, extra = {}) => {
+    emit('done', { ok: code === 0, code, ...extra });
+    stopTail();
+    if (values.json) process.stdout.write(`${JSON.stringify({ ...result, ok: code === 0, ...extra })}\n`);
+    return code;
+  };
 
-  const { exitCode } = await runPlaywright({ config, files: s.specs, mode, shard: values.shard, runDir, contextFile });
-  let code = exitCode === 0 ? 0 : 1;
-  for (const step of POST_RUN) code = Math.max(code, (await step({ config, plan, runDir, context, passed: exitCode === 0 })) || 0);
-  process.stdout.write(`results: ${path.relative(config.cwd, runDir)}/results.json\n`);
-  return code;
+  emit('run', { id, pid: process.pid, sha, mode, version: require('../../../../package.json').version });
+  try {
+    const requirements = loadRequirements(path.join(config.cwd, config.requirements.file));
+    const plan = await planRun(config, { event: values.event, base: values.base, all: values.all, write: true, requirements });
+    const s = plan.selection;
+    result.policy = plan.policy;
+    result.selected = s.specs.length;
+    emit('plan', { event: plan.event, policy: plan.policy, selected: s.specs.length, all: s.all, why: s.why, mapRefreshed: plan.mapStatus.refreshed });
+    if (plan.mapStatus.refreshed) say(`${config.map} refreshed (${plan.mapStatus.changed.join(', ') || 'route table changed'}); commit it with your specs\n`);
+    if (!s.specs.length) { say(`no specs selected (${s.why})\n`); return finish(0); }
+    say(s.all ? `running all ${s.specs.length} specs (${s.why})\n` : `running ${s.specs.length} affected spec(s)\n`);
+
+    const routesFile = path.join(runDir, 'routes.json');
+    fs.writeFileSync(routesFile, JSON.stringify(config.adapter.routes ? await loadRouteTable(config) : []));
+    const abs = (p) => (p ? path.resolve(config.cwd, p) : null);
+    const context = {
+      cwd: config.cwd, env: config.env, baseURL: config.baseURL, insecure: config.insecure === true, mode, data: config.data, runDir, routesFile,
+      ledger: path.join(runDir, 'ledger.jsonl'), sessionsFile: path.join(runDir, 'sessions.json'), eventsFile, startedAtMs,
+      networkReplay: values['record-network'] ? null : abs(config.network.replay),
+      networkRecord: values['record-network'] ? abs(config.network.replay) : null,
+      run: { id, event: plan.event, policy: plan.policy, mode, sha },
+      selection: s,
+    };
+    if (context.networkRecord) fs.mkdirSync(context.networkRecord, { recursive: true });
+    const contextFile = path.join(runDir, 'context.json');
+    fs.writeFileSync(contextFile, JSON.stringify(context, null, 2));
+
+    const pw = runPlaywright({ config, files: s.specs, mode, shard: values.shard, runDir, contextFile, quiet: values.json || values.events });
+    emit('playwright', { pid: pw.child.pid });
+    let stopped = false;
+    const onStop = () => { stopped = true; pw.child.kill('SIGTERM'); };
+    process.once('SIGTERM', onStop);
+    process.once('SIGINT', onStop);
+    const { exitCode } = await pw.done;
+    process.removeListener('SIGTERM', onStop);
+    process.removeListener('SIGINT', onStop);
+    Object.assign(result, outcomes(runDir));
+    if (stopped) { say('run stopped\n'); return finish(130, { stopped: true }); }
+
+    let code = exitCode === 0 ? 0 : 1;
+    for (const { name, step } of POST_RUN) {
+      const contribution = (await step({ config, plan, runDir, context, passed: exitCode === 0, say, result })) || 0;
+      emit('post', { step: name, code: contribution });
+      code = Math.max(code, contribution);
+    }
+    say(`results: ${result.results}\n`);
+    return finish(code);
+  } catch (e) {
+    emit('error', { message: e.message });
+    finish(e.exitCode || 1, { error: e.message });
+    throw e;
+  }
 }
 
 module.exports = { run, afterRun };
