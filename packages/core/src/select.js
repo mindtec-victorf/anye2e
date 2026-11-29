@@ -50,4 +50,20 @@ function selectSpecs({ policy, changes, map, specs, config, requirements = [] })
   return { all: false, specs: selected, reasons, why: selected.length ? 'affected' : 'nothing-affected' };
 }
 
-module.exports = { selectSpecs, matchesAny };
+/** Explains in one sentence why a selection ran every spec, or why it ran the specs it did. */
+function explain(selection, event) {
+  const [kind, detail] = selection.why.split(/:(.*)/s);
+  const reasons = {
+    policy: `the ${event.name}${event.target ? `:${event.target}` : ''} event runs every spec`,
+    'no-impact-map': 'no impact map yet; run "npx anye2e map" and commit it',
+    'base-unavailable': `base ${event.base} is not available locally; fetch it or pass --base <ref>`,
+    'global-file': `${detail} changed and is listed in impact.global`,
+    'spec-support': `${detail} is shared by the specs`,
+    unmapped: `${detail} is outside the impact map and no requirement covers it`,
+    affected: 'specs reaching the changed files',
+    'nothing-affected': 'no spec reaches the changed files',
+  };
+  return reasons[kind] || selection.why;
+}
+
+module.exports = { selectSpecs, matchesAny, explain };

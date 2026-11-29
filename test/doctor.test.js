@@ -60,3 +60,10 @@ test('doctor --adapter checks that test routes are absent on the production prob
     prod.stop();
   }
 });
+
+test('doctor warns instead of failing when the map was never generated', () => {
+  const p = e2eProject(app.baseURL);
+  const res = p.cli('doctor');
+  assert.equal(res.status, 0, res.stdout);
+  assert.match(res.stdout, /warn impact map — no anye2e\.map\.json yet; run "npx anye2e map"/);
+});

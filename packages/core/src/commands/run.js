@@ -10,6 +10,8 @@ const { headSha } = require('../git');
 const { runPlaywright } = require('../runner/playwright');
 const { loadRequirements } = require('../requirements');
 const { createEvents } = require('../events');
+const { explain } = require('../select');
+const { DependencyError } = require('../errors');
 
 const POST_RUN = [];
 
@@ -41,6 +43,15 @@ function tail(file) {
   };
   const timer = setInterval(flush, 100);
   return () => { clearInterval(timer); flush(); };
+}
+
+/** Fails fast when the application under test does not answer. */
+async function assertReachable(baseURL) {
+  try {
+    await fetch(baseURL, { redirect: 'manual', signal: AbortSignal.timeout(5000) });
+  } catch (e) {
+    throw new DependencyError(`application is not reachable at ${baseURL} (${(e.cause && e.cause.code) || e.name}); start it before running the suite`);
+  }
 }
 
 /** Counts the outcomes recorded in a run's results.json. */
@@ -95,8 +106,9 @@ async function run(argv) {
     result.selected = s.specs.length;
     emit('plan', { event: plan.event, policy: plan.policy, selected: s.specs.length, all: s.all, why: s.why, mapRefreshed: plan.mapStatus.refreshed });
     if (plan.mapStatus.refreshed) say(`${config.map} refreshed (${plan.mapStatus.changed.join(', ') || 'route table changed'}); commit it with your specs\n`);
-    if (!s.specs.length) { say(`no specs selected (${s.why})\n`); return finish(0); }
-    say(s.all ? `running all ${s.specs.length} specs (${s.why})\n` : `running ${s.specs.length} affected spec(s)\n`);
+    if (!s.specs.length) { say(`no specs selected: ${explain(s, plan.event)}\n`); return finish(0); }
+    say(s.all ? `running all ${s.specs.length} specs: ${explain(s, plan.event)}\n` : `running ${s.specs.length} affected spec(s)\n`);
+    if (!config.network.replay || values['record-network']) await assertReachable(config.baseURL);
 
     const routesFile = path.join(runDir, 'routes.json');
     fs.writeFileSync(routesFile, JSON.stringify(config.adapter.routes ? await loadRouteTable(config) : []));

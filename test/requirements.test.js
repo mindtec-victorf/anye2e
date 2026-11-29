@@ -96,3 +96,8 @@ test('gate fails when an active requirement has no passing e2e', () => {
   const m = matrix();
   assert.deepEqual(m.gateFailures, ['T1-R2']);
 });
+
+test('invalid yaml names the file and line instead of a raw parser error', () => {
+  const f = files({ 'bad.yaml': 'requirements:\n  - id: A-1\n    title: "a "quoted" word"\n' });
+  assert.throws(() => loadRequirements(f['bad.yaml']), (e) => e instanceof ConfigError && /bad\.yaml/.test(e.message) && /line 3/.test(e.message));
+});
