@@ -14,7 +14,7 @@ const STACKS = {
     sources: ['app', 'resources'],
     global: ['composer.lock', 'package-lock.json', 'routes/**', 'config/**', 'bootstrap/**'],
     steps: [
-      '      - uses: shivammathur/setup-php@v2',
+      '      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962',
       '        with:',
       "          php-version: '8.3'",
       '      - run: composer install --no-interaction --prefer-dist',

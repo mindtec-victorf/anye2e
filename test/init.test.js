@@ -79,3 +79,13 @@ test('init generic stack prints the adapter message', () => {
   assert.match(res.stdout, /github\.com\/mindtec-victorf\/anye2e/);
   assert.match(fs.readFileSync(path.join(dir, 'anye2e.config.mjs'), 'utf8'), /routes: null/);
 });
+
+test('workflow pins third-party actions and scopes secrets to the run step', () => {
+  const dir = repo(LARAVEL);
+  init(dir, '--run-on', 'ci');
+  const wf = fs.readFileSync(path.join(dir, '.github/workflows/anye2e.yml'), 'utf8');
+  assert.match(wf, /shivammathur\/setup-php@[0-9a-f]{40}/);
+  const runStep = wf.slice(wf.indexOf('- run: npx anye2e run'));
+  assert.ok(wf.indexOf('ANYE2E_TOKEN') > wf.indexOf('- run: npx anye2e run'));
+  assert.match(runStep, /ANYE2E_TOKEN: \$\{\{ secrets\.ANYE2E_TOKEN \}\}/);
+});
