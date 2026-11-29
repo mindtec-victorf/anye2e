@@ -8,6 +8,7 @@ const { planRun } = require('../plan');
 const { loadRouteTable } = require('../routes');
 const { headSha } = require('../git');
 const { runPlaywright } = require('../runner/playwright');
+const { loadRequirements } = require('../requirements');
 
 const POST_RUN = [];
 
@@ -36,7 +37,8 @@ async function run(argv) {
   assertHostAllowed(config.baseURL, config.hosts);
   const mode = values.mode || config.modes.default;
   if (!['basic', 'medium', 'full'].includes(mode)) { process.stderr.write(`anye2e: --mode must be basic, medium or full\n`); return 2; }
-  const plan = await planRun(config, { event: values.event, base: values.base, all: values.all, write: true });
+  const requirements = loadRequirements(path.join(config.cwd, config.requirements.file));
+  const plan = await planRun(config, { event: values.event, base: values.base, all: values.all, write: true, requirements });
   if (plan.mapStatus.refreshed) process.stdout.write(`${config.map} refreshed (${plan.mapStatus.changed.join(', ') || 'route table changed'}); commit it with your specs\n`);
   const s = plan.selection;
   if (!s.specs.length) { process.stdout.write(`no specs selected (${s.why})\n`); return 0; }

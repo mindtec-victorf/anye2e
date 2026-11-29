@@ -116,3 +116,18 @@ test('run evaluates performance and fails on budget when configured', () => {
   assert.ok(fs.existsSync(path.join(p.latest(), 'perf-summary.json')));
   assert.ok(fs.existsSync(path.join(p.dir, '.anye2e/baseline')));
 });
+
+test('run writes the requirements matrix and applies the gate', () => {
+  const p = e2eProject(app.baseURL, {
+    config: ", requirements: { file: 'e2e/requirements.yaml', unitReports: ['reports/*.xml'], gate: 'every-requirement-has-passing-e2e' }",
+    specs: {
+      'e2e/requirements.yaml': 'requirements:\n  - { id: T1-R1, title: Lists benefits }\n  - { id: T1-R9, title: Not covered }\n',
+      'reports/unit.xml': '<testsuites><testsuite><testcase name="test_lists_T1_R1" classname="BenefitTest"/></testsuite></testsuites>',
+    },
+  });
+  const res = p.cli('run', '--all');
+  assert.equal(res.status, 1);
+  assert.match(res.stdout, /requirements without passing e2e: T1-R9/);
+  const m = JSON.parse(fs.readFileSync(path.join(p.latest(), 'requirements.json'), 'utf8'));
+  assert.deepEqual(m.requirements.map((r) => [r.id, r.e2e.status, r.unit.status]), [['T1-R1', 'passed', 'passed'], ['T1-R9', 'missing', 'missing']]);
+});
