@@ -1,6 +1,6 @@
 {
   "name": "anye2e",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Versioned end-to-end suites for any web stack, written and maintained by your agent.",
   "license": "MIT",
   "keywords": ["e2e", "testing", "playwright", "laravel"],
