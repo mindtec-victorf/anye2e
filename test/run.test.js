@@ -26,6 +26,7 @@ test('run --all executes every spec and writes results.json and junit.xml', () =
   assert.match(r.run.sha, /^[0-9a-f]{40}$/);
   assert.deepEqual(r.tests.map((t) => [t.spec, t.status]).sort(), [['e2e/specs/benefits.spec.ts', 'passed'], ['e2e/specs/edit.spec.ts', 'passed']]);
   assert.deepEqual(r.tests.find((t) => t.spec === 'e2e/specs/benefits.spec.ts').tags, ['T1-R1']);
+  assert.equal(r.tests.find((t) => t.spec === 'e2e/specs/benefits.spec.ts').title, 'lists benefits @T1-R1');
   assert.equal(r.tests[0].profile, 'admin');
   assert.ok(fs.existsSync(path.join(p.latest(), 'junit.xml')));
   assert.ok(fs.existsSync(path.join(p.latest(), 'perf/e2e-specs-benefits-spec-ts.json')));

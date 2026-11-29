@@ -6,6 +6,14 @@ const { createEvents } = require('./events');
 
 const TAG = /@([A-Za-z0-9][A-Za-z0-9._-]*)/g;
 
+/** Returns the describe and test titles of a test, without the project and file entries Playwright prepends. */
+function titlesOf(test) {
+  const all = test.titlePath();
+  const file = path.basename(test.location.file);
+  const at = all.findIndex((t) => t === file || t.endsWith(`/${file}`) || t.endsWith(`\\${file}`));
+  return all.slice(at + 1);
+}
+
 /** Turns a repository path into a file-name-safe slug. */
 function slug(file) {
   return file.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
@@ -34,7 +42,7 @@ class AnyE2EReporter {
   /** Returns the spec path and title of a test. */
   identify(test) {
     const spec = path.relative(this.ctx.cwd, test.location.file).split(path.sep).join('/');
-    const titles = test.titlePath().slice(test.titlePath().indexOf(path.basename(test.location.file)) + 1);
+    const titles = titlesOf(test);
     return { spec, title: titles.join(' › ') };
   }
 
@@ -43,7 +51,7 @@ class AnyE2EReporter {
     const { runDir, cwd } = this.ctx;
     const spec = path.relative(cwd, test.location.file).split(path.sep).join('/');
     const rel = (p) => path.relative(runDir, p).split(path.sep).join('/');
-    const titles = test.titlePath().slice(test.titlePath().indexOf(path.basename(test.location.file)) + 1);
+    const titles = titlesOf(test);
     const tags = new Set();
     for (const t of titles) for (const m of t.matchAll(TAG)) tags.add(m[1]);
     const find = (name) => result.attachments.find((a) => a.name === name && a.path);
