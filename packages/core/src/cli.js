@@ -6,6 +6,7 @@ const COMMANDS = {
   impact: () => require('./commands/impact'),
   run: () => { require('./steps'); return require('./commands/run'); },
   perf: () => require('./commands/perf'),
+  report: () => require('./commands/report'),
 };
 
 /** Prints the list of commands. */
