@@ -89,4 +89,4 @@ async function refreshMap(config) {
   return current;
 }
 
-module.exports = { SCHEMA, buildMap, computeInputs, serializeMap, readMap, checkMap, refreshMap, unresolvedRoutes };
+module.exports = { SCHEMA, buildMap, computeInputs, serializeMap, readMap, currentMap, checkMap, refreshMap, unresolvedRoutes };
