@@ -7,7 +7,8 @@ test('visit resolves named route with params', async ({ visit, page }) => {
 
 test('stamp format and uniqueness', async ({ stamp }) => {
   const values = Array.from({ length: 100 }, () => stamp());
-  for (const v of values) expect(v).toMatch(/^E2E_\d{8}_\d{4}_[0-9a-f]{8}$/);
+  for (const v of values) expect(v).toMatch(/^E2E_\d{8}_\d{6}_\d{3}_w\d+n\d+[0-9a-f]{2}$/);
+  expect(values[1] > values[0] || values[1].slice(0, 23) === values[0].slice(0, 23)).toBe(true);
   expect(new Set(values).size).toBe(100);
 });
 

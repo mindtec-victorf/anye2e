@@ -37,11 +37,16 @@ function parseServerTiming(header) {
   }).filter((e) => e.name);
 }
 
-/** Builds a unique, sortable stamp that identifies data created by one test. */
+let stampCount = 0;
+
+/** Builds a sortable stamp from the time to the millisecond, the worker, a per-worker counter and two random hex characters. */
 function newStamp() {
   const d = new Date();
-  const p = (n) => String(n).padStart(2, '0');
-  return `E2E_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}_${crypto.randomBytes(4).toString('hex')}`;
+  const p = (n, w = 2) => String(n).padStart(w, '0');
+  stampCount += 1;
+  const date = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`;
+  const time = `${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  return `E2E_${date}_${time}_${p(d.getMilliseconds(), 3)}_w${process.env.TEST_WORKER_INDEX || 0}n${p(stampCount)}${crypto.randomBytes(1).toString('hex')}`;
 }
 
 /** Posts JSON outside the browser and Playwright tracing, so headers such as the adapter token never reach a trace. */
