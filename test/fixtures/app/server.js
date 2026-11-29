@@ -26,7 +26,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const timing = { 'server-timing': 'app;dur=12.5, db;dur=3;desc="queries=4"' };
   if (url.pathname.startsWith('/_anye2e/')) {
-    if (req.headers['x-anye2e-token'] !== TOKEN) return json(res, 401, { error: 'invalid token' });
+    if (!process.env.FIXTURE_NO_TOKEN && req.headers['x-anye2e-token'] !== TOKEN) return json(res, 401, { error: 'invalid token' });
     const body = await readBody(req);
     if (url.pathname === '/_anye2e/factory') {
       const rec = { model: body.model, id: nextId++, attributes: body.attributes || {} };
