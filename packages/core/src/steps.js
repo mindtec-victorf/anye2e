@@ -22,3 +22,9 @@ afterRun(({ config, runDir, plan }) => {
   process.stdout.write(`requirements without passing e2e: ${matrix.gateFailures.join(', ')}\n`);
   return 1;
 });
+
+afterRun(({ config, runDir }) => {
+  const { writeReport } = require('./report');
+  process.stdout.write(`report: ${path.relative(config.cwd, writeReport(runDir))}\n`);
+  return 0;
+});
