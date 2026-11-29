@@ -9,7 +9,7 @@ const ANYSSO_SCHEMA = 'anysso.login/1';
 
 /** Logs a profile in through the adapter login route and saves its storage state under the output directory. */
 async function appSession(config, name, profile, outDir) {
-  const ctx = await request.newContext({ baseURL: config.baseURL, ignoreHTTPSErrors: true });
+  const ctx = await request.newContext({ baseURL: config.baseURL, ignoreHTTPSErrors: config.insecure === true });
   try {
     const res = await ctx.post('/_anye2e/login', { data: { user: profile.user, attributes: profile.attributes || {} }, headers: { 'X-AnyE2E-Token': process.env.ANYE2E_TOKEN || '' } });
     if (!res.ok()) throw new AuthError(`login for profile "${name}" failed with HTTP ${res.status()} at /_anye2e/login; check ANYE2E_TOKEN and the adapter`);

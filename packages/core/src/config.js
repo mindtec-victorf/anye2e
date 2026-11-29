@@ -23,6 +23,8 @@ const DEFAULTS = Object.freeze({
   perf: { budgets: {}, failOnBudget: false, regressionThreshold: 0.25 },
   adapter: { routes: null, token: null, productionProbe: null },
   network: { replay: null },
+  insecure: false,
+  playwright: {},
   status: { context: 'anye2e/full', reportUrl: null },
   environments: {},
 });
