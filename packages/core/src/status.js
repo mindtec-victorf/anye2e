@@ -2,10 +2,12 @@
 const os = require('os');
 const { spawnSync } = require('child_process');
 const { DependencyError, AnyE2EError } = require('./errors');
+const { commandFor } = require('./command');
 
 /** Runs a gh command and returns its standard output, raising a dependency error when gh is missing. */
 function gh(args, cwd) {
-  const res = spawnSync('gh', args, { cwd, encoding: 'utf8', shell: process.platform === 'win32' });
+  const [file, argv, opts] = commandFor('gh', args);
+  const res = spawnSync(file, argv, { cwd, encoding: 'utf8', ...opts });
   if (res.error && res.error.code === 'ENOENT') throw new DependencyError('the GitHub CLI (gh) is required for commit statuses; install it and run "gh auth login"');
   if (res.status !== 0) throw new AnyE2EError(`gh ${args.slice(0, 2).join(' ')} failed: ${(res.stderr || '').trim().split('\n').pop()}`, 1);
   return res.stdout;

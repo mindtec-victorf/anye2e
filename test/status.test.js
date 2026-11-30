@@ -70,3 +70,10 @@ test('cli verify without gh exits 3', () => {
   const res = spawnSync(process.execPath, [BIN, 'verify'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: bin } });
   assert.equal(res.status, 3);
 });
+
+test('commands run through cmd.exe on Windows keep every argument whole', () => {
+  const { commandFor } = require('../packages/core/src/command');
+  assert.deepEqual(commandFor('gh', ['api', 'a b & c'], 'linux'), ['gh', ['api', 'a b & c'], {}]);
+  assert.deepEqual(commandFor('gh', ['api', 'description=2/2 passed · by A & B'], 'win32'), ['gh "api" "description=2/2 passed · by A & B"', [], { shell: true }]);
+  assert.throws(() => commandFor('gh', ['say "hi"'], 'win32'), /double quote/);
+});
