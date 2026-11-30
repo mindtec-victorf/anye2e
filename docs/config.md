@@ -31,7 +31,7 @@
 | `status.publish` | `'auto'` | `'auto'` or `'off'`. |
 | `status.reportUrl` | `null` | Link template with `{run}` and `{sha}`. |
 | `insecure` | `false` | Accept invalid TLS certificates. |
-| `playwright` | `{}` | JSON values merged into the generated Playwright config. |
+| `playwright` | `{}` | JSON values merged into the generated Playwright config; assertions time out after 2 s unless `playwright.expect.timeout` says otherwise. |
 | `environments` | `{}` | Named overrides selected with `--env <name>`. |
 
 ## Commands

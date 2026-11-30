@@ -28,6 +28,7 @@ function writePlaywrightConfig({ config, mode, runDir }) {
   const use = { ...(config.playwright.use || {}), baseURL: config.baseURL, ignoreHTTPSErrors: config.insecure === true, ...MODE_USE[mode] };
   const pw = {
     ...config.playwright,
+    expect: { timeout: 2000, ...(config.playwright.expect || {}) },
     testDir: config.cwd,
     outputDir: path.join(runDir, 'artifacts'),
     globalSetup: require.resolve('../auth'),
