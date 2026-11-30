@@ -18,6 +18,8 @@ A command, configured in `adapter.routes`, that prints a JSON array to stdout:
 - `uri`: path with `{param}` and `{param?}` placeholders.
 - `file`: repository-relative path of the code that handles the route, or `null`.
 - Test routes (`/_anye2e/*`) are excluded.
+- Laravel's own `php artisan route:list --json` output is also accepted: AnyE2E maps each
+  action to its file through the PSR-4 map of `composer.json`.
 
 ## 2. Test data and login (required for `data: 'adapter'` and `auth.provider: 'app'`)
 

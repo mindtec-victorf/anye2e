@@ -4,7 +4,8 @@ const { changedFiles, refExists } = require('./git');
 const { discoverSpecs } = require('./specs');
 const { readMap, readMapAt, mergeMaps, checkMap, refreshMap, currentMap, unresolvedRoutes } = require('./map');
 const { loadRouteTable } = require('./routes');
-const { selectSpecs } = require('./select');
+const { selectSpecs, everything } = require('./select');
+const { DependencyError } = require('./errors');
 
 /** Resolves the event, policy and spec selection of a run, refreshing a stale impact map when asked to write. */
 async function planRun(config, { event: flag, base, all = false, write = false, requirements = [] } = {}) {
@@ -14,8 +15,16 @@ async function planRun(config, { event: flag, base, all = false, write = false, 
   let specs = discoverSpecs(cwd, config.specs);
   let map = null;
   let mapStatus = { fresh: false, missing: true, changed: [], refreshed: false };
+  let routesError = null;
   if (policy !== 'all') {
-    mapStatus = { ...(await checkMap(config)), refreshed: false };
+    try {
+      if (config.adapter.routes) await loadRouteTable(config);
+      mapStatus = { ...(await checkMap(config)), refreshed: false };
+    } catch (e) {
+      if (!(e instanceof DependencyError)) throw e;
+      routesError = e.message;
+      mapStatus = { fresh: false, missing: true, changed: [], refreshed: false };
+    }
     if (!mapStatus.missing) {
       const routes = await loadRouteTable(config);
       const unresolved = unresolvedRoutes(specs, routes);
@@ -28,8 +37,8 @@ async function planRun(config, { event: flag, base, all = false, write = false, 
     }
   }
   const changes = policy === 'all' ? { ok: true, files: [] } : changedFiles(event.base, cwd);
-  const selection = selectSpecs({ policy, changes, map, specs, config, requirements });
-  return { event, policy, specs, changes, mapStatus, selection };
+  const selection = routesError ? everything(specs, 'route-table-unavailable') : selectSpecs({ policy, changes, map, specs, config, requirements });
+  return { event, policy, specs, changes, mapStatus, selection, routesError };
 }
 
 module.exports = { planRun };

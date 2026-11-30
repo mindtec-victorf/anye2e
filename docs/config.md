@@ -12,7 +12,7 @@
 | `impact.sources` | `['app','src','resources','lib']` | Directories followed by the impact map. |
 | `impact.global` | `[]` | Globs whose change runs everything. |
 | `impact.unmapped` | `'tagged-then-all'` | Changed source file outside the map: `tagged-then-all`, `all` or `none`. |
-| `adapter.routes` | `null` | Command printing the route table. |
+| `adapter.routes` | `null` | Command printing the route table; Laravel's `php artisan route:list --json` is read natively. |
 | `adapter.token` | `null` | Token for test routes; usually `process.env.ANYE2E_TOKEN`. |
 | `adapter.productionProbe` | `null` | Non-test URL where test routes must be absent. |
 | `profiles` | `{}` | `name: { user, attributes? }` sessions prepared before the run. |
@@ -40,6 +40,7 @@
 |---|---|
 | `npx anye2e init [--run-on local\|ci] [--hook]` | Scaffold config, example spec, requirements, workflow or hook. |
 | `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network] [--events] [--json]` | Select, run and report; `--events` streams the event log, `--json` ends with the run result. |
+| `npx anye2e preflight [--json] [--dismiss id] [--hours n]` | List missing pieces (adapter) with the install command; `--dismiss` silences one for 8 hours. |
 | `npx anye2e impact [--json]` | Show the selection and its reasons. |
 | `npx anye2e status [--run id] [--json]` | State of the latest run from its event log. |
 | `npx anye2e stop [--run id]` | Stop a running run. |

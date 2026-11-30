@@ -89,4 +89,10 @@ function dependenciesOf(file, ctx) {
   return sortedUnique(deps).filter((d) => d !== file);
 }
 
-module.exports = { dependenciesOf };
+/** Resolves a fully qualified class name to its repository file through the PSR-4 map, or null. */
+function classFile(fqn, cwd) {
+  const ctx = { cwd, sources: [''] };
+  return classCandidates(fqn, ctx).find((c) => fs.existsSync(path.join(cwd, c))) || null;
+}
+
+module.exports = { dependenciesOf, classFile };

@@ -52,3 +52,8 @@ running now), `failures[]` and `result` (the `done` event).
 
 `ok`, `id`, `policy`, `selected`, `passed`, `failed`, `skipped`, `status` (commit status state
 when published) and the run-relative `results`, `report` and `events` paths.
+
+## `anye2e.preflight/1` — `npx anye2e preflight --json`
+
+`checks[]` with `id` (`laravel-adapter` or `adapter`), `ok`, `dismissed`, `message` and `fix`.
+Dismissals live in `.anye2e/preflight.json` with their expiry.

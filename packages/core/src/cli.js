@@ -3,6 +3,7 @@ const { AnyE2EError } = require('./errors');
 
 const COMMANDS = {
   init: () => require('./commands/init'),
+  preflight: () => require('./commands/preflight'),
   doctor: () => require('./commands/doctor'),
   map: () => require('./commands/map'),
   impact: () => require('./commands/impact'),

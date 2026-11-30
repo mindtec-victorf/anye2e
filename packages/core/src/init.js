@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { preflight, hasLaravelAdapter } = require('./preflight');
 
 const TEMPLATES = path.join(__dirname, '../templates');
 const REPO_URL = 'github.com/mindtec-victorf/anye2e';
@@ -11,6 +12,7 @@ const STACKS = {
     detect: (cwd) => fs.existsSync(path.join(cwd, 'artisan')) && fs.existsSync(path.join(cwd, 'composer.json')),
     baseURL: 'http://localhost:8000',
     routes: "'php artisan anye2e:routes'",
+    nativeRoutes: "'php artisan route:list --json'",
     sources: ['app', 'resources'],
     global: ['composer.lock', 'package-lock.json', 'routes/**', 'config/**', 'bootstrap/**'],
     steps: [
@@ -19,7 +21,7 @@ const STACKS = {
       "          php-version: '8.3'",
       '      - run: composer install --no-interaction --prefer-dist',
       '      - run: cp .env.example .env && php artisan key:generate',
-      '      - run: php artisan anye2e:prepare',
+      '      - run: {{PREPARE}}',
       '      - run: php artisan serve --port=8000 > /dev/null 2>&1 &',
     ],
   },
@@ -73,8 +75,10 @@ function ownerRepo(cwd) {
 function initProject(cwd, { runOn = 'local', hook = false, log = (l) => process.stdout.write(`${l}\n`) } = {}) {
   const stackName = detectStack(cwd);
   const stack = STACKS[stackName];
+  const adapter = stackName === 'laravel' ? hasLaravelAdapter(cwd) : stack.routes !== 'null';
+  const routes = stackName === 'laravel' && !adapter ? stack.nativeRoutes : stack.routes;
   const list = (a) => `[${a.map((x) => `'${x}'`).join(', ')}]`;
-  writeOnce(cwd, 'anye2e.config.mjs', template('anye2e.config.mjs', { BASE_URL: stack.baseURL, RUN_ON: runOn, ROUTES: stack.routes, SOURCES: list(stack.sources), GLOBAL: list(stack.global) }), log);
+  writeOnce(cwd, 'anye2e.config.mjs', template('anye2e.config.mjs', { BASE_URL: stack.baseURL, RUN_ON: runOn, DATA: adapter ? 'adapter' : 'ui', ROUTES: routes, SOURCES: list(stack.sources), GLOBAL: list(stack.global) }), log);
   writeOnce(cwd, 'e2e/specs/example.spec.ts', template('example.spec.ts'), log);
   writeOnce(cwd, 'e2e/requirements.yaml', template('requirements.yaml'), log);
   const gi = path.join(cwd, '.gitignore');
@@ -84,7 +88,7 @@ function initProject(cwd, { runOn = 'local', hook = false, log = (l) => process.
     log('added .anye2e/ to .gitignore');
   }
   if (runOn === 'ci') {
-    writeOnce(cwd, '.github/workflows/anye2e.yml', template('workflow.yml', { STACK_STEPS: stack.steps.join('\n') }), log);
+    writeOnce(cwd, '.github/workflows/anye2e.yml', template('workflow.yml', { STACK_STEPS: stack.steps.join('\n').replace('{{PREPARE}}', adapter ? 'php artisan anye2e:prepare' : 'php artisan migrate --force') }), log);
   } else if (hook) {
     writeOnce(cwd, '.git/hooks/pre-push', template('pre-push'), log, 0o755);
   } else {
@@ -93,6 +97,8 @@ function initProject(cwd, { runOn = 'local', hook = false, log = (l) => process.
   const body = JSON.stringify({ required_status_checks: { strict: true, contexts: ['anye2e/full'] }, enforce_admins: false, required_pull_request_reviews: null, restrictions: null });
   log(`\nTo require the anye2e/full proof before merging into master, an admin can run:\n  gh api -X PUT repos/${ownerRepo(cwd)}/branches/master/protection --input - <<< '${body}'`);
   if (stack.routes === 'null') log(`\nNo official adapter for ${stackName} yet. The e2e skill can build one in e2e/adapter/ following docs/adapter-contract.md; contributions are welcome at ${REPO_URL}.`);
+  log('');
+  for (const c of preflight(cwd).filter((x) => !x.ok && !x.dismissed)) log(`pending  ${c.id} — ${c.message}\n         install: ${c.fix}\n         not now: npx anye2e preflight --dismiss ${c.id}`);
   return { stack: stackName };
 }
 
