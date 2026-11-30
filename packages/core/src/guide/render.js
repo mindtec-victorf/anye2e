@@ -92,12 +92,24 @@ function scenarioBody(sc, runDir, voice) {
   return out.join('');
 }
 
+const MIME = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
+
+/** Replaces the relative url() references of a theme stylesheet with data URIs, so the guide stays one file. */
+function inlineUrls(css, dir) {
+  return css.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/g, (m, ref) => {
+    if (/^(data:|https?:|#)/.test(ref)) return m;
+    const file = path.resolve(dir, ref);
+    if (!file.startsWith(path.resolve(dir) + path.sep) || !fs.existsSync(file)) return m;
+    return `url("data:${MIME[path.extname(file).toLowerCase()] || 'application/octet-stream'};base64,${fs.readFileSync(file).toString('base64')}")`;
+  });
+}
+
 /** Builds the self-contained HTML test guide: cover, contents and one section per scenario. */
 function guideHtml({ results, requirements, runDir, voice, title, theme }) {
   const L = voice.labels;
   const list = scenarios(results, requirements);
   const run = results.run || {};
-  const themeCss = theme && fs.existsSync(path.join(theme, 'theme.css')) ? fs.readFileSync(path.join(theme, 'theme.css'), 'utf8') : '';
+  const themeCss = theme && fs.existsSync(path.join(theme, 'theme.css')) ? inlineUrls(fs.readFileSync(path.join(theme, 'theme.css'), 'utf8'), theme) : '';
   const logoFile = theme && ['logo.svg', 'logo.png'].map((f) => path.join(theme, f)).find((f) => fs.existsSync(f));
   const logo = logoFile ? `<img src="data:${logoFile.endsWith('.svg') ? 'image/svg+xml' : 'image/png'};base64,${fs.readFileSync(logoFile).toString('base64')}" alt="">` : '';
   const date = (run.finishedAt || new Date().toISOString()).slice(0, 10);
