@@ -22,8 +22,8 @@ function e2eProject(baseURL, { config = '', specs = {} } = {}) {
     ...specs,
   });
   fs.mkdirSync(path.join(dir, 'node_modules/@playwright'), { recursive: true });
-  fs.symlinkSync(ROOT, path.join(dir, 'node_modules/anye2e'), 'dir');
-  fs.symlinkSync(path.join(ROOT, 'node_modules/@playwright/test'), path.join(dir, 'node_modules/@playwright/test'), 'dir');
+  fs.symlinkSync(ROOT, path.join(dir, 'node_modules/anye2e'), 'junction');
+  fs.symlinkSync(path.join(ROOT, 'node_modules/@playwright/test'), path.join(dir, 'node_modules/@playwright/test'), 'junction');
   const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
   git('init', '-q', '-b', 'master');
   const commit = (msg = 'change') => { git('add', '-A'); git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', msg); };

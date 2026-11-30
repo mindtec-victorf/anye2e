@@ -81,7 +81,7 @@ test('init local offers the hook and installs it with --hook', () => {
   init(dir, '--hook');
   const hook = path.join(dir, '.git/hooks/pre-push');
   assert.match(fs.readFileSync(hook, 'utf8'), /npx anye2e run --event push/);
-  assert.ok(fs.statSync(hook).mode & 0o100);
+  if (process.platform !== 'win32') assert.ok(fs.statSync(hook).mode & 0o100);
 });
 
 test('init prints the branch protection command without executing gh', () => {
