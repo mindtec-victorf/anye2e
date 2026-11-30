@@ -62,8 +62,9 @@ function explain(selection, event) {
     unmapped: `${detail} is outside the impact map and no requirement covers it`,
     affected: 'specs reaching the changed files',
     'nothing-affected': 'no spec reaches the changed files',
+    'route-table-unavailable': 'the route table is unavailable',
   };
   return reasons[kind] || selection.why;
 }
 
-module.exports = { selectSpecs, matchesAny, explain };
+module.exports = { selectSpecs, matchesAny, explain, everything };

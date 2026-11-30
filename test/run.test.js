@@ -170,3 +170,25 @@ test('run stops early with a clear message when the app is not reachable', () =>
   assert.equal(res.status, 3);
   assert.match(res.stderr, /application is not reachable at http:\/\/127\.0\.0\.1:9.*start it/);
 });
+
+test('run keeps going when the route table is unavailable and says why', () => {
+  const p = e2eProject(app.baseURL, {
+    config: ", adapter: { routes: 'node -e \"process.exit(1)\"' }",
+    specs: {
+      'e2e/specs/benefits.spec.ts': "import { test, expect } from 'anye2e';\n\ntest('lists', async ({ page }) => {\n  await page.goto('/benefits');\n  await expect(page.locator('h1')).toHaveText('Benefits');\n});\n",
+      'e2e/specs/edit.spec.ts': "import { test, expect } from 'anye2e';\n\ntest('edits', async ({ page }) => {\n  await page.goto('/benefits/3/edit');\n  await expect(page.locator('h1')).toHaveText('Edit 3');\n});\n",
+    },
+  });
+  const res = p.cli('run', '--event', 'manual', '--base', 'base');
+  assert.equal(res.status, 0, res.stdout + res.stderr);
+  assert.match(res.stdout, /route table unavailable .*; running every spec/);
+  assert.equal(results(p).selection.why, 'route-table-unavailable');
+});
+
+test('run prints pending preflight checks and stays quiet once dismissed', () => {
+  const p = e2eProject(app.baseURL, { specs: { artisan: '' } });
+  const first = p.cli('run', '--all');
+  assert.match(first.stdout, /preflight: laravel-adapter pending — composer require --dev anye2e\/laravel/);
+  p.cli('preflight', '--dismiss', 'laravel-adapter');
+  assert.doesNotMatch(p.cli('run', '--all').stdout, /preflight:/);
+});

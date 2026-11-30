@@ -24,13 +24,25 @@ function init(dir, ...args) {
 }
 
 const LARAVEL = { artisan: '', 'composer.json': '{"require":{"laravel/framework":"^10.0"}}' };
+const LARAVEL_ADAPTER = { artisan: '', 'composer.json': '{"require":{"laravel/framework":"^10.0"},"require-dev":{"anye2e/laravel":"^1.0"}}' };
+
+test('init without the adapter package uses native routes and reports the preflight', () => {
+  const dir = repo(LARAVEL);
+  const res = init(dir);
+  const cfg = fs.readFileSync(path.join(dir, 'anye2e.config.mjs'), 'utf8');
+  assert.match(cfg, /routes: 'php artisan route:list --json'/);
+  assert.match(cfg, /data: 'ui'/);
+  assert.match(res.stdout, /pending +laravel-adapter/);
+  assert.match(res.stdout, /composer require --dev anye2e\/laravel/);
+});
 
 test('init writes laravel config and keeps existing files', () => {
-  const dir = repo({ ...LARAVEL, 'e2e/requirements.yaml': 'requirements: []\n' });
+  const dir = repo({ ...LARAVEL_ADAPTER, 'e2e/requirements.yaml': 'requirements: []\n' });
   const res = init(dir);
   assert.equal(res.status, 0, res.stderr);
   const cfg = fs.readFileSync(path.join(dir, 'anye2e.config.mjs'), 'utf8');
   assert.match(cfg, /routes: 'php artisan anye2e:routes'/);
+  assert.match(cfg, /data: 'adapter'/);
   assert.match(cfg, /'routes\/\*\*'/);
   assert.match(cfg, /runOn: 'local'/);
   assert.ok(fs.existsSync(path.join(dir, 'e2e/specs/example.spec.ts')));
@@ -45,8 +57,16 @@ test('init appends gitignore once', () => {
   assert.equal(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), 'vendor/\n.anye2e/\n');
 });
 
-test('init ci writes the workflow', () => {
+test('init ci without the adapter migrates instead of calling the adapter', () => {
   const dir = repo(LARAVEL);
+  init(dir, '--run-on', 'ci');
+  const wf = fs.readFileSync(path.join(dir, '.github/workflows/anye2e.yml'), 'utf8');
+  assert.match(wf, /php artisan migrate --force/);
+  assert.doesNotMatch(wf, /anye2e:prepare/);
+});
+
+test('init ci writes the workflow', () => {
+  const dir = repo(LARAVEL_ADAPTER);
   init(dir, '--run-on', 'ci');
   const wf = fs.readFileSync(path.join(dir, '.github/workflows/anye2e.yml'), 'utf8');
   assert.match(wf, /npx anye2e run/);
@@ -81,7 +101,7 @@ test('init generic stack prints the adapter message', () => {
 });
 
 test('workflow pins third-party actions and scopes secrets to the run step', () => {
-  const dir = repo(LARAVEL);
+  const dir = repo(LARAVEL_ADAPTER);
   init(dir, '--run-on', 'ci');
   const wf = fs.readFileSync(path.join(dir, '.github/workflows/anye2e.yml'), 'utf8');
   assert.match(wf, /shivammathur\/setup-php@[0-9a-f]{40}/);

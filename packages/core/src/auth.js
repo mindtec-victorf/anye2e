@@ -12,6 +12,7 @@ async function appSession(config, name, profile, outDir) {
   const ctx = await request.newContext({ baseURL: config.baseURL, ignoreHTTPSErrors: config.insecure === true });
   try {
     const res = await ctx.post('/_anye2e/login', { data: { user: profile.user, attributes: profile.attributes || {} }, headers: { 'X-AnyE2E-Token': process.env.ANYE2E_TOKEN || '' } });
+    if (res.status() === 404) throw new AuthError(`login route /_anye2e/login does not exist at ${config.baseURL}; install the adapter (see "npx anye2e preflight"), set auth.provider to 'anysso', or log in through the screen in the spec and leave profiles empty`);
     if (!res.ok()) throw new AuthError(`login for profile "${name}" failed with HTTP ${res.status()} at /_anye2e/login; check ANYE2E_TOKEN and the adapter`);
     const file = path.join(outDir, 'state', `${name}.json`);
     fs.mkdirSync(path.dirname(file), { recursive: true });

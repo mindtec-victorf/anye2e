@@ -32,7 +32,8 @@ npx anye2e init
 npx anye2e run --all
 ```
 
-Laravel:
+`npx anye2e preflight` lists what is missing for your stack. For Laravel, the optional adapter
+adds test data, test login and query counts:
 
 ```bash
 composer require --dev anye2e/laravel

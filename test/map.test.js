@@ -114,3 +114,18 @@ test('route files that are absolute or missing do not break the map', () => {
   const map = buildMap({ specs, routes, cwd: dir, sources: ['app'] });
   assert.deepEqual(map.generated['e2e/specs/benefits.spec.ts'], ['e2e/specs/benefits.spec.ts']);
 });
+
+test('route table reads the native laravel route:list format', async () => {
+  const native = [
+    { domain: null, method: 'GET|HEAD', uri: 'benefits/{id}/edit', name: 'benefits.edit', action: 'App\\Http\\Controllers\\BenefitController@edit', middleware: ['web'] },
+    { domain: null, method: 'GET|HEAD', uri: 'reports', name: 'reports.index', action: 'App\\Http\\Controllers\\ReportController', middleware: ['web'] },
+    { domain: null, method: 'GET|HEAD', uri: '/', name: null, action: 'Closure', middleware: ['web'] },
+  ];
+  const { dir } = project({ 'native.js': `process.stdout.write(${JSON.stringify(JSON.stringify(native))});\n` });
+  const routes = await loadRouteTable({ adapter: { routes: 'node native.js' }, cwd: dir });
+  assert.deepEqual(routes, [
+    { name: 'benefits.edit', uri: '/benefits/{id}/edit', methods: ['GET'], file: 'app/Http/Controllers/BenefitController.php' },
+    { name: 'reports.index', uri: '/reports', methods: ['GET'], file: 'app/Http/Controllers/ReportController.php' },
+    { name: null, uri: '/', methods: ['GET'], file: null },
+  ]);
+});

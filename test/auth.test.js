@@ -90,3 +90,15 @@ test('specs run with the profile session', async () => {
   const run = runFixtureSpecs({ baseURL: app.baseURL, specs: 'test/fixtures/pw/auth.spec.js', extraContext: { sessionsFile: path.join(outDir, 'sessions.json') } });
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
+
+test('a missing login route explains how to log in instead', async () => {
+  const http = require('http');
+  const server = http.createServer((req, res) => { res.writeHead(404); res.end(); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const cfg = { ...config({ provider: 'app' }), baseURL: `http://127.0.0.1:${server.address().port}` };
+    await assert.rejects(prepareSessions(cfg, { outDir: tmpDir() }), (e) => e instanceof AuthError && /login route \/_anye2e\/login does not exist/.test(e.message) && /npx anye2e preflight/.test(e.message) && /anysso/.test(e.message));
+  } finally {
+    server.close();
+  }
+});

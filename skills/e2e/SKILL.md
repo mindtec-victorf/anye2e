@@ -19,8 +19,12 @@ npx anye2e map             # first impact map (doctor warns until it exists)
 npx anye2e doctor          # environment checks
 ```
 
-Laravel: also `composer require --dev anye2e/laravel`, set `ANYE2E_TOKEN` in `.env`, then
-`npx anye2e doctor --adapter`. Other stacks: see "Stack without an adapter" below.
+Then `npx anye2e preflight`. It never assumes what is installed: it lists what is missing
+(for Laravel, the `anye2e/laravel` adapter; for other stacks, an adapter) with the install
+command. Ask the user whether to install it. If they say not now, run
+`npx anye2e preflight --dismiss <id>`: the warning stays quiet for 8 hours and AnyE2E keeps
+working without it (Laravel routes come from `php artisan route:list --json`, data is created
+through the screen, login goes through AnySSO or the screen).
 
 What goes into git: `anye2e.config.mjs`, `e2e/specs/`, `e2e/requirements.yaml`,
 `anye2e.map.json`. Everything a run produces stays in `.anye2e/`.
@@ -119,7 +123,7 @@ the old baseline until `npx anye2e perf accept`.
 
 ## Stack without an adapter
 
-When `npx anye2e init` reports no official adapter:
+When `npx anye2e preflight` reports the `adapter` check for a stack with no official adapter:
 
 1. Tell the user the stack has no official adapter yet and that you will build one in
    `e2e/adapter/`, active only in local and testing environments.
