@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { startApp } = require('./support/pw');
 const { e2eProject } = require('./support/e2eproject');
+const { restoreEnv } = require('./support/env');
 
 const FAKE_BIN = path.join(__dirname, 'fixtures/bin');
 let app;
@@ -48,6 +49,6 @@ test('full lifecycle: init, map, full proof, affected run, report and verify', (
     const verify = p.cli('verify', '--sha', sha);
     assert.equal(verify.status, 0, verify.stdout + verify.stderr);
   } finally {
-    process.env = saved;
+    restoreEnv(saved);
   }
 });

@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { startApp } = require('./support/pw');
 const { e2eProject } = require('./support/e2eproject');
+const { restoreEnv } = require('./support/env');
 
 let app;
 test.before(async () => { app = await startApp(); });

@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { tmpDir } = require('./support/tmp');
 const { startApp, runFixtureSpecs } = require('./support/pw');
+const { restoreEnv } = require('./support/env');
 const { DEFAULTS } = require('../packages/core/src/config');
 const { prepareSessions } = require('../packages/core/src/auth');
 const { AuthError } = require('../packages/core/src/errors');
@@ -29,7 +30,7 @@ async function withFakeAnysso(mode, cfg, env = {}) {
   try {
     return { sessions: await prepareSessions(cfg, { outDir }), home, outDir, args: () => fs.readFileSync(args, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) };
   } finally {
-    process.env = saved;
+    restoreEnv(saved);
   }
 }
 

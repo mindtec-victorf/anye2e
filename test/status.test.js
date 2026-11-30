@@ -6,6 +6,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { tmpDir } = require('./support/tmp');
 const { project } = require('./support/project');
+const { restoreEnv } = require('./support/env');
 const { publishStatus, verifyStatus, describeRun } = require('../packages/core/src/status');
 
 const FAKE_BIN = path.join(__dirname, 'fixtures/bin');
@@ -23,7 +24,7 @@ async function withFakeGh(fn, statusJson) {
     const result = await fn();
     return { result, calls: fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [] };
   } finally {
-    process.env = saved;
+    restoreEnv(saved);
   }
 }
 
