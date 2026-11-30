@@ -4,6 +4,8 @@ const path = require('path');
 const crypto = require('crypto');
 const base = require('@playwright/test');
 const { runtimeContext } = require('./context');
+const { recorderScript } = require('./guide/recorder');
+const { inPageBlur, inPageUnblur } = require('./guide/blur');
 const { installVitals } = require('./vitals');
 
 /** Turns a path or title into a file-name-safe slug. */
@@ -114,11 +116,25 @@ const test = base.test.extend({
     await use(JSON.parse(fs.readFileSync(runtimeContext().routesFile, 'utf8')));
   }, { scope: 'worker' }],
 
-  visit: async ({ page, routes }, use) => {
+  guideSteps: [async ({ page }, use, testInfo) => {
+    if (runtimeContext().mode === 'basic') return use(null);
+    const steps = [];
+    await page.exposeBinding('__anye2eStep', (_src, ev) => { steps.push(ev); });
+    await page.addInitScript({ content: recorderScript() });
+    await use(steps);
+    if (steps.length) await testInfo.attach('anye2e-steps', { body: JSON.stringify(steps), contentType: 'application/json' });
+  }, { auto: true }],
+
+  visit: async ({ page, routes, guideSteps }, use) => {
     await use(async (name, params) => {
       const route = routes.find((r) => r.name === name);
       if (!route) throw new Error(`unknown route "${name}"; check the route table with your adapter command`);
-      return page.goto(fillUri(route.uri, params), { waitUntil: 'load' });
+      const res = await page.goto(fillUri(route.uri, params), { waitUntil: 'load' });
+      if (guideSteps) {
+        const u = new URL(page.url());
+        guideSteps.push({ action: 'goto', name: await page.title(), path: u.pathname + u.search });
+      }
+      return res;
     });
   },
 
@@ -144,13 +160,17 @@ const test = base.test.extend({
     });
   },
 
-  step: async ({ page }, use, testInfo) => {
+  step: async ({ page, guideSteps }, use, testInfo) => {
     await use({
       capture: async (label) => {
         if (runtimeContext().mode === 'basic') return;
         const file = testInfo.outputPath(`${String(testInfo.attachments.length).padStart(2, '0')}-${label.replace(/[^\w-]+/g, '-')}.png`);
+        const typed = (guideSteps || []).filter((s) => s.value && !String(s.value).startsWith('env:')).map((s) => s.value);
+        await page.evaluate(inPageBlur, { typed });
         await page.screenshot({ path: file, fullPage: true });
+        await page.evaluate(inPageUnblur);
         await testInfo.attach(`capture:${label}`, { path: file, contentType: 'image/png' });
+        if (guideSteps) guideSteps.push({ action: 'capture', label });
       },
     });
   },

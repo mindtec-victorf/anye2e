@@ -1,6 +1,6 @@
 {
   "name": "anye2e",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Versioned end-to-end suites for any web stack: run what a change affects, prove the full suite per commit, and report performance per request.",
   "license": "PolyForm-Shield-1.0.0",
   "author": "AnyE2E contributors",

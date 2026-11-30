@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- `anye2e export guide`: the test guide of a run as one self-contained HTML file and a PDF, with
+  each passed test as a scenario (steps, captures in place, expected result from its
+  requirements), plus `anyguide.steps/1` files.
+- `medium` and `full` runs record each step by accessible name in `results.json` (`steps`).
+- `step.capture()` blurs personal data before the screenshot and keeps what the test typed.
+
 ## 1.0.0
 
 - `anye2e run` selects specs per event: the full suite for pull requests into master, the
