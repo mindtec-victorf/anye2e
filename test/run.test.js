@@ -188,7 +188,7 @@ test('run keeps going when the route table is unavailable and says why', () => {
 test('run prints pending preflight checks and stays quiet once dismissed', () => {
   const p = e2eProject(app.baseURL, { specs: { artisan: '' } });
   const first = p.cli('run', '--all');
-  assert.match(first.stdout, /preflight: laravel-adapter pending — composer require --dev anye2e\/laravel/);
+  assert.match(first.stdout, /preflight: laravel-adapter pending — composer config repositories\.anye2e git .* && composer require --dev anye2e\/laravel:\^1\.1 /);
   p.cli('preflight', '--dismiss', 'laravel-adapter');
   assert.doesNotMatch(p.cli('run', '--all').stdout, /preflight:/);
 });

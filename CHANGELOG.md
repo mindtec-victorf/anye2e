@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Install from GitHub: `npm i -D github:mindtec-victorf/anye2e#semver:^1.1` and, for the Laravel
+  adapter, a Composer `git` repository; `preflight` prints the working Composer command.
+- README with logo, badges and a demo of an affected run, built by `docs/media/make/build.js`.
+
 ## 1.1.0
 
 - `anye2e export guide`: the test guide of a run as one self-contained HTML file and a PDF, with

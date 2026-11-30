@@ -1,49 +1,86 @@
-# AnyE2E
+<p align="center">
+  <img src="docs/media/logo.svg" width="112" alt="AnyE2E logo">
+</p>
 
-[![CI](https://github.com/mindtec-victorf/anye2e/actions/workflows/ci.yml/badge.svg)](https://github.com/mindtec-victorf/anye2e/actions/workflows/ci.yml)
-[![License: PolyForm Shield 1.0.0](https://img.shields.io/badge/license-PolyForm%20Shield%201.0.0-blue.svg)](LICENSE)
-![Node >= 22.13](https://img.shields.io/badge/node-%3E%3D22.13-brightgreen.svg)
+<h1 align="center">AnyE2E</h1>
 
-**Versioned end-to-end suites for any web stack: run what a change affects, prove the full
-suite per commit, and see the performance of every request.**
+<p align="center"><b>End-to-end tests that live in your repository, run only what a change affects, and flag the slow request before it ships.</b></p>
 
-## Why AnyE2E
+<p align="center">
+  <a href="https://github.com/mindtec-victorf/anye2e/actions/workflows/ci.yml"><img src="https://github.com/mindtec-victorf/anye2e/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Shield%201.0.0-blue.svg" alt="License: PolyForm Shield 1.0.0"></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D22.13-brightgreen.svg" alt="Node >= 22.13">
+  <br>
+  <img src="https://img.shields.io/badge/Windows-supported-0078D6?logo=windows&logoColor=white" alt="Windows">
+  <img src="https://img.shields.io/badge/WSL-supported-4E9A06?logo=linux&logoColor=white" alt="WSL">
+  <img src="https://img.shields.io/badge/macOS-supported-000000?logo=apple&logoColor=white" alt="macOS">
+  <img src="https://img.shields.io/badge/Linux-supported-FCC624?logo=linux&logoColor=black" alt="Linux">
+  <br>
+  <img src="https://img.shields.io/badge/Claude_Code-plugin-D97757?logo=anthropic&logoColor=white" alt="Claude Code">
+  <img src="https://img.shields.io/badge/Codex-CLI-412991?logo=openai&logoColor=white" alt="Codex">
+  <img src="https://img.shields.io/badge/Cursor-CLI-000000?logo=cursor&logoColor=white" alt="Cursor">
+  <img src="https://img.shields.io/badge/Gemini_CLI-CLI-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini CLI">
+  <img src="https://img.shields.io/badge/any_agent-JSON_CLI-555555" alt="Any agent">
+</p>
 
-- **The suite lives in your repository.** Specs, requirements and the impact map are reviewed
-  in pull requests like any other code.
-- **Runs what a change affects.** The impact map follows each spec from its routes to the
-  handlers and their imports, so a controller change runs the specs that reach it. Doubt
-  always runs more, never less.
-- **Proof per commit.** A full passing run publishes the `anye2e/full` commit status; branch
-  protection or your PR tooling requires it before merging into master.
-- **Performance on every run.** Each request's TTFB, size and Server-Timing (including query
-  counts) and each page's Web Vitals, against budgets and a local baseline.
+![A branch changes one controller; anye2e impact selects the two specs that reach it, anye2e run passes them and reports that the benefits list went from 3 to 23 queries](docs/media/affected-run.gif)
+
+The suite is code in your repository, reviewed in pull requests. AnyE2E maps each spec to the
+routes, handlers and imports it reaches, so a change runs the specs it can break, with Playwright
+underneath, and measures every request while it runs.
+
+- **Runs what a change affects.** A controller change runs the specs that reach it. When in
+  doubt it runs more, never less.
+- **Proof per commit.** A full passing run publishes the `anye2e/full` commit status; require it
+  before merging into master.
+- **Performance on every run.** TTFB, size and query counts per request, Web Vitals per page,
+  against budgets and a local baseline.
 - **Requirement coverage.** Tag specs with requirement ids and read a matrix of requirements
   against E2E and unit results.
-- **Test guide of a delivery.** `anye2e export guide` turns a run into one HTML file and a PDF:
-  each passed test with its steps, screenshots (personal data blurred) and expected result.
-- **Built for agents.** A bundled Claude Code skill tells the agent how to explore a screen,
-  write specs, keep the map current and deliver a QA report.
+- **Test guide of a delivery.** `anye2e export guide` turns a run into one HTML file and a PDF,
+  with steps, screenshots (personal data blurred) and expected results.
+- **Built for agents.** A bundled skill tells the agent how to explore a screen, write specs, keep
+  the map current and deliver a QA report.
 
-## Quick start
+## Install
 
 ```bash
-npm i -D anye2e @playwright/test
+npm i -D github:mindtec-victorf/anye2e#semver:^1.1 @playwright/test
 npx playwright install chromium
 npx anye2e init
-npx anye2e run --all
 ```
 
-`npx anye2e preflight` lists what is missing for your stack. For Laravel, the optional adapter
-adds test data, test login and query counts:
+For Laravel 8–13, the optional adapter adds test data, test login and query counts:
 
 ```bash
-composer require --dev anye2e/laravel
+composer config repositories.anye2e git https://github.com/mindtec-victorf/anye2e.git
+composer require --dev anye2e/laravel:^1.1
 echo "ANYE2E_TOKEN=$(openssl rand -hex 16)" >> .env
 npx anye2e doctor --adapter
 ```
 
-## How it works
+In Claude Code, add the plugin too:
+
+```
+/plugin marketplace add mindtec-victorf/anye2e
+/plugin install anye2e@anye2e
+```
+
+## Use
+
+```bash
+npx anye2e run --all       # the whole suite
+npx anye2e impact          # which specs this branch affects, and why
+npx anye2e run             # run them
+```
+
+`npx anye2e preflight` lists what is missing for your stack, with the command that installs it.
+
+**From any agent:** tell it to run `npx anye2e run --json` and read
+[SKILL.md](skills/e2e/SKILL.md). Claude Code reads it on its own.
+
+**In CI:** `npx anye2e init --run-on ci` writes the workflow. Pull requests into master run every
+spec; other pull requests and pushes run the affected ones.
 
 ```mermaid
 flowchart LR
@@ -57,39 +94,24 @@ flowchart LR
     O --> C[anye2e/full status on full runs]
 ```
 
-| Event | Default policy |
-|---|---|
-| Pull request into master | all |
-| Other pull requests, pushes, manual runs | affected |
-
-Configure it in `anye2e.config.mjs`; see [configuration](docs/config.md).
-
-## Modes
-
 | Mode | Use | Artifacts |
 |---|---|---|
 | `basic` | Gate and everyday runs | Screenshot and trace on failure, request performance |
 | `medium` | Visual QA | Captures marked with `step.capture()` |
 | `full` | Investigation | Video, HAR, traces, full Web Vitals |
 
-## Stacks
+## Works on
 
-The core works with any web application Playwright can open. An adapter adds the route table
-(so the map follows server code), test data and login routes, and Server-Timing. Laravel 8–13
-has an official adapter; for other stacks the agent can build one from the
+Any web application Playwright can open, on Windows, WSL, macOS and Linux. Requires Node.js 22.13
+or newer. Laravel 8–13 has an official adapter; for other stacks the agent can build one from the
 [adapter contract](docs/adapter-contract.md), checked by `npx anye2e doctor --adapter`.
 
-## Documentation
+## Learn more
 
-- [Configuration and commands](docs/config.md)
-- [Adapter contract](docs/adapter-contract.md)
-- [File schemas](docs/schemas.md)
-- [Agent skill](skills/e2e/SKILL.md)
-
-## Contributing
-
-Adapters for new stacks are the most wanted contribution. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
+- [SKILL.md](skills/e2e/SKILL.md): how an agent runs a QA session with AnyE2E.
+- [docs/config.md](docs/config.md): configuration keys, commands and exit codes.
+- [docs/adapter-contract.md](docs/adapter-contract.md): what an adapter for a new stack provides.
+- [docs/schemas.md](docs/schemas.md): the files a run writes.
+- [CONTRIBUTING.md](CONTRIBUTING.md): adapters for new stacks are the most wanted contribution.
 
 [PolyForm Shield 1.0.0](LICENSE): free to use and change, including at work; selling it or offering a competing product is not allowed.
