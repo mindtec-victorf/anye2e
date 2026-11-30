@@ -20,6 +20,8 @@ suite per commit, and see the performance of every request.**
   counts) and each page's Web Vitals, against budgets and a local baseline.
 - **Requirement coverage.** Tag specs with requirement ids and read a matrix of requirements
   against E2E and unit results.
+- **Test guide of a delivery.** `anye2e export guide` turns a run into one HTML file and a PDF:
+  each passed test with its steps, screenshots (personal data blurred) and expected result.
 - **Built for agents.** A bundled Claude Code skill tells the agent how to explore a screen,
   write specs, keep the map current and deliver a QA report.
 
