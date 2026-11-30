@@ -15,7 +15,7 @@ test('laravel without the adapter package reports a pending check with the insta
   const c = checks.find((x) => x.id === 'laravel-adapter');
   assert.equal(c.ok, false);
   assert.equal(c.dismissed, false);
-  assert.equal(c.fix, 'composer require --dev anye2e/laravel');
+  assert.equal(c.fix, 'composer config repositories.anye2e git https://github.com/mindtec-victorf/anye2e.git && composer require --dev anye2e/laravel:^1.1');
   assert.match(c.message, /test data, test login and query counts/);
 });
 

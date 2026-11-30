@@ -6,6 +6,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { tmpDir } = require('./support/tmp');
 const { project } = require('./support/project');
+const { restoreEnv } = require('./support/env');
 const { publishStatus, verifyStatus, describeRun } = require('../packages/core/src/status');
 
 const FAKE_BIN = path.join(__dirname, 'fixtures/bin');
@@ -23,7 +24,7 @@ async function withFakeGh(fn, statusJson) {
     const result = await fn();
     return { result, calls: fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [] };
   } finally {
-    process.env = saved;
+    restoreEnv(saved);
   }
 }
 
@@ -68,4 +69,11 @@ test('cli verify without gh exits 3', () => {
   fs.symlinkSync(gitPath, path.join(bin, 'git'));
   const res = spawnSync(process.execPath, [BIN, 'verify'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: bin } });
   assert.equal(res.status, 3);
+});
+
+test('commands run through cmd.exe on Windows keep every argument whole', () => {
+  const { commandFor } = require('../packages/core/src/command');
+  assert.deepEqual(commandFor('gh', ['api', 'a b & c'], 'linux'), ['gh', ['api', 'a b & c'], {}]);
+  assert.deepEqual(commandFor('gh', ['api', 'description=2/2 passed · by A & B'], 'win32'), ['gh "api" "description=2/2 passed · by A & B"', [], { shell: true }]);
+  assert.throws(() => commandFor('gh', ['say "hi"'], 'win32'), /double quote/);
 });

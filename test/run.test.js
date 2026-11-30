@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { startApp } = require('./support/pw');
 const { e2eProject } = require('./support/e2eproject');
+const { restoreEnv } = require('./support/env');
 
 let app;
 test.before(async () => { app = await startApp(); });
@@ -149,17 +150,19 @@ test('full passing run publishes the commit status; dirty tree skips it', () => 
     fs.appendFileSync(path.join(p.dir, 'README.md'), 'dirty\n');
     assert.match(p.cli('run', '--all').stdout, /uncommitted changes: status not published/);
   } finally {
-    process.env = saved;
+    restoreEnv(saved);
   }
 });
 
 test('traces never contain the adapter token', () => {
   const p = e2eProject(app.baseURL, { specs: { 'e2e/specs/data.spec.ts': "import { test } from 'anye2e';\n\ntest('creates', async ({ data }) => {\n  await data.create('Benefit', { name: 'x' });\n});\n" } });
   assert.equal(p.cli('run', '--all', '--mode', 'full').status, 0);
-  const zips = require('child_process').execFileSync('find', [p.latest(), '-name', 'trace.zip'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  const zips = fs.readdirSync(p.latest(), { recursive: true }).filter((f) => path.basename(f) === 'trace.zip').map((f) => path.join(p.latest(), f));
   assert.ok(zips.length >= 1);
   for (const z of zips) {
-    const res = require('child_process').spawnSync('unzip', ['-p', z], { encoding: 'latin1', maxBuffer: 256 * 1024 * 1024 });
+    const [cmd, args] = process.platform === 'win32' ? [path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-xOf', z]] : ['unzip', ['-p', z]];
+    const res = require('child_process').spawnSync(cmd, args, { encoding: 'latin1', maxBuffer: 256 * 1024 * 1024 });
+    assert.equal(res.status, 0, res.stderr);
     assert.ok(!res.stdout.includes('secret'), `token found in ${z}`);
   }
 });
@@ -188,7 +191,7 @@ test('run keeps going when the route table is unavailable and says why', () => {
 test('run prints pending preflight checks and stays quiet once dismissed', () => {
   const p = e2eProject(app.baseURL, { specs: { artisan: '' } });
   const first = p.cli('run', '--all');
-  assert.match(first.stdout, /preflight: laravel-adapter pending — composer require --dev anye2e\/laravel/);
+  assert.match(first.stdout, /preflight: laravel-adapter pending — composer config repositories\.anye2e git .* && composer require --dev anye2e\/laravel:\^1\.1 /);
   p.cli('preflight', '--dismiss', 'laravel-adapter');
   assert.doesNotMatch(p.cli('run', '--all').stdout, /preflight:/);
 });

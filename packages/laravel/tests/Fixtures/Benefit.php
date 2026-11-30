@@ -11,6 +11,8 @@ class Benefit extends Model
 
     protected $guarded = [];
 
+    protected $casts = ['amount' => 'integer'];
+
     /** Returns the factory of the model. */
     protected static function newFactory()
     {

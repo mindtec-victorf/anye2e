@@ -41,7 +41,7 @@ function preflight(cwd, { config = null, outDir = '.anye2e' } = {}) {
       id: 'laravel-adapter',
       ok: hasLaravelAdapter(cwd),
       message: 'the Laravel adapter adds test data, test login and query counts; without it AnyE2E reads routes from "php artisan route:list --json", creates data through the screen and needs a login through AnySSO or the screen',
-      fix: 'composer require --dev anye2e/laravel',
+      fix: 'composer config repositories.anye2e git https://github.com/mindtec-victorf/anye2e.git && composer require --dev anye2e/laravel:^1.1',
     });
   } else {
     checks.push({

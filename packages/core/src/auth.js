@@ -4,6 +4,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { request } = require('@playwright/test');
 const { AuthError } = require('./errors');
+const { commandFor } = require('./command');
 
 const ANYSSO_SCHEMA = 'anysso.login/1';
 
@@ -26,7 +27,8 @@ async function appSession(config, name, profile, outDir) {
 /** Runs a command and resolves with its exit code and standard output. */
 function capture(cmd, args) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'inherit'], shell: process.platform === 'win32' });
+    const [file, argv, opts] = commandFor(cmd, args);
+    const child = spawn(file, argv, { stdio: ['ignore', 'pipe', 'inherit'], ...opts });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.on('error', (e) => reject(new AuthError(`could not start "${cmd}": ${e.message}; install AnySSO or set auth.anyssoCommand`)));
