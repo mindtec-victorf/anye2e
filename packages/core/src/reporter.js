@@ -56,6 +56,7 @@ class AnyE2EReporter {
     for (const t of titles) for (const m of t.matchAll(TAG)) tags.add(m[1]);
     const find = (name) => result.attachments.find((a) => a.name === name && a.path);
     const perfAtt = result.attachments.find((a) => a.name === 'anye2e-perf');
+    const stepsAtt = result.attachments.find((a) => a.name === 'anye2e-steps');
     if (perfAtt) {
       const data = JSON.parse((perfAtt.body || fs.readFileSync(perfAtt.path)).toString('utf8'));
       (this.perf[spec] = this.perf[spec] || []).push({ title: titles.join(' › '), ...data });
@@ -68,6 +69,7 @@ class AnyE2EReporter {
       profile: (test.annotations.find((a) => a.type === 'profile') || {}).description || null,
       status: result.status === 'timedOut' || result.status === 'interrupted' ? 'failed' : result.status,
       durationMs: result.duration,
+      steps: stepsAtt ? JSON.parse((stepsAtt.body || fs.readFileSync(stepsAtt.path)).toString('utf8')) : null,
       captures: result.attachments.filter((a) => a.name.startsWith('capture:') && a.path).map((a) => ({ label: a.name.slice(8), path: rel(a.path) })),
       video: find('video') ? rel(find('video').path) : null,
       har: find('anye2e-har') ? rel(find('anye2e-har').path) : null,

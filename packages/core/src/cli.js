@@ -10,6 +10,7 @@ const COMMANDS = {
   run: () => { require('./steps'); return require('./commands/run'); },
   perf: () => require('./commands/perf'),
   report: () => require('./commands/report'),
+  export: () => require('./commands/export'),
   verify: () => require('./commands/verify'),
   status: () => require('./commands/status'),
   stop: () => require('./commands/stop'),
