@@ -118,6 +118,21 @@ test('a voice file writes the guide in another language', () => {
   assert.match(html, /Guia de teste/);
 });
 
+test('a theme is embedded whole: tokens, fonts and logo', () => {
+  const p = project();
+  const theme = path.join(p.dir, 'brand');
+  fs.mkdirSync(path.join(theme, 'fonts'), { recursive: true });
+  fs.writeFileSync(path.join(theme, 'theme.css'), '@font-face { font-family: "Brand"; src: url("fonts/brand.woff2"); }\n:root { --ug-accent: #123456; }\n');
+  fs.writeFileSync(path.join(theme, 'fonts', 'brand.woff2'), 'font');
+  fs.writeFileSync(path.join(theme, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+  const r = p.cli('export', 'guide', '--theme', theme, '--json');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const html = fs.readFileSync(path.join(p.dir, JSON.parse(r.stdout.trim().split('\n').pop()).html), 'utf8');
+  assert.match(html, /--ug-accent: #123456/);
+  assert.match(html, /url\("data:font\/woff2;base64,Zm9udA=="\)/);
+  assert.match(html, /<img src="data:image\/svg\+xml;base64,/);
+});
+
 test('export guide without a recorded run says so', () => {
   const p = e2eProject(app.baseURL);
   const r = p.cli('export', 'guide');
