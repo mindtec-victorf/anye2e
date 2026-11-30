@@ -45,11 +45,26 @@ const server = http.createServer(async (req, res) => {
     res.write('a');
     return setTimeout(() => res.end('b'), Number(url.searchParams.get('ms') || 150));
   }
+  if (url.pathname === '/benefits/new') {
+    res.writeHead(200, { 'content-type': 'text/html', ...timing });
+    return res.end(page('New benefit', '<form method="post" action="/benefits"><label>Name <input name="name" required></label><label>Category <select name="category"><option>Health</option><option>Food</option></select></label><label>Password <input type="password" name="pw"></label><button type="submit">Save</button></form>'));
+  }
+  if (url.pathname === '/benefits' && req.method === 'POST') {
+    let data = '';
+    req.on('data', (c) => { data += c; });
+    req.on('end', () => {
+      const f = new URLSearchParams(data);
+      records.push({ model: 'Benefit', id: nextId++, attributes: { name: f.get('name') } });
+      res.writeHead(303, { location: '/benefits' });
+      res.end();
+    });
+    return undefined;
+  }
   if (url.pathname === '/benefits') {
     res.writeHead(200, { 'content-type': 'text/html', ...timing });
     const rows = records.filter((r) => r.model === 'Benefit').map((r) => `<li>${r.attributes.name || r.id}</li>`).join('');
     const who = (req.headers.cookie || '').match(/session=([^;]+)/);
-    return res.end(page('Benefits', `<p id="who">${who ? who[1] : 'guest'}</p><ul>${rows}</ul><img src="/pixel.png">`));
+    return res.end(page('Benefits', `<p id="who">${who ? who[1] : 'guest'}</p><p class="owner">ana@acme.com</p><ul>${rows}</ul><img src="/pixel.png">`));
   }
   const edit = url.pathname.match(/^\/benefits\/(\d+)\/edit$/);
   if (edit) {

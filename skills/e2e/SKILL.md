@@ -54,6 +54,25 @@ Details, including the black-box variant for remote environments, in
 A throwaway check ("does this screen open?") uses the browser directly, with no spec and no
 report. Ask whether it should become a permanent test; without a yes, nothing goes into git.
 
+## Test guide of a delivery
+
+A `medium` or `full` run also records each step by the element's accessible name (click, typing,
+choice; password, one-time-code and card fields as `env:ANYE2E_SECRET`), and `step.capture()`
+blurs e-mails, document numbers, phones, cards, names in name columns and the signed-in user,
+keeping the values the test typed.
+
+```bash
+npx anye2e run --mode medium --all
+npx anye2e export guide --title "<what is being tested>" [--voice voice.json] [--theme <dir>] [--json]
+```
+
+It writes `.anye2e/runs/<id>/guide/`: `guide.html` (one file, screenshots embedded), `guide.pdf`
+and `steps/<scenario>.json` in `anyguide.steps/1`. Only passed tests become scenarios; each lists
+its steps in order with the captures where they were taken, and the titles of its tagged
+requirements as the expected result. Write test titles and requirement titles for the person who
+will follow them. `--voice` changes the sentences and labels (same format as an AnyGuide voice);
+`--theme` reads `theme.css` and `logo.svg|png`. `--json` prints one `anye2e.guide/1` line.
+
 ## Exploring
 
 Use `agent-browser` to read the screen cheaply before writing a spec:

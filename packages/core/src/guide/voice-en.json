@@ -1,0 +1,37 @@
+{
+  "locale": "en",
+  "templates": {
+    "click": "Click **{label}**.",
+    "fill": "In **{label}**, type {value}.",
+    "select": "In **{label}**, select {value}.",
+    "check": "Select **{label}**.",
+    "upload": "In **{label}**, attach {value}.",
+    "press": "Press **{label}**.",
+    "hover": "Point to **{label}**.",
+    "goto": "Open **{label}**.",
+    "show": "Check **{label}**."
+  },
+  "value": "**{value}**",
+  "no_value": "the value",
+  "max_step_words": 20,
+  "title_pattern": "^[A-Z][a-z]*(?<!ing)\\b",
+  "forbidden": [
+    "\\bsimply\\b",
+    "\\bjust\\b",
+    "\\beasy\\b",
+    "\\beasily\\b",
+    "\\bplease\\b",
+    "\\bsuccessfully\\b",
+    "\\byou will need to\\b"
+  ],
+  "labels": {
+    "title": "Test guide",
+    "contents": "Contents",
+    "steps": "Steps",
+    "expected": "Expected result",
+    "requirements": "Requirements",
+    "profile": "Profile",
+    "run": "Run",
+    "evidence": "Screen"
+  }
+}
