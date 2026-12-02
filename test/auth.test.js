@@ -62,6 +62,18 @@ test('anysso storage kind sets initScript', async () => {
   assert.equal(r.sessions.operator.initScript, path.join(r.home, 'sessions/localhost/operator/init.js'));
 });
 
+test('anysso storage kind keeps the bearer token of each profile', async () => {
+  const r = await withFakeAnysso('ok-storage', config({ provider: 'anysso' }));
+  assert.equal(r.sessions.admin.authorization, 'Bearer jwt-admin');
+  assert.ok(r.args().some((a) => a[0] === 'export' && a.includes('--format') && a.includes('token') && a.includes('admin')));
+});
+
+test('anysso cookie kind keeps no bearer token and never exports', async () => {
+  const r = await withFakeAnysso('ok-cookie', config({ provider: 'anysso' }));
+  assert.equal(r.sessions.admin.authorization, null);
+  assert.ok(r.args().every((a) => a[0] !== 'export'));
+});
+
 test('anysso failure raises AuthError with reason and hints', async () => {
   await assert.rejects(withFakeAnysso('fail', config({ provider: 'anysso' })), (e) => e instanceof AuthError && e.reason === 'route_landed_on_login' && e.hints[0] === 'check the test login route');
 });
@@ -89,6 +101,12 @@ test('specs run with the profile session', async () => {
   const outDir = tmpDir();
   await prepareSessions(config({ provider: 'app' }), { outDir });
   const run = runFixtureSpecs({ baseURL: app.baseURL, specs: 'test/fixtures/pw/auth.spec.js', extraContext: { sessionsFile: path.join(outDir, 'sessions.json') } });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+});
+
+test('data.create sends the bearer token of an anysso storage profile', async () => {
+  const r = await withFakeAnysso('ok-storage', config({ provider: 'anysso' }));
+  const run = runFixtureSpecs({ baseURL: app.baseURL, specs: 'test/fixtures/pw/auth.spec.js', grep: 'data.create', extraContext: { sessionsFile: path.join(r.outDir, 'sessions.json') }, env: { EXPECT_BY: '^Bearer jwt-admin$' } });
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
 

@@ -67,3 +67,16 @@ test('doctor warns instead of failing when the map was never generated', () => {
   assert.equal(res.status, 0, res.stdout);
   assert.match(res.stdout, /warn impact map — no anye2e\.map\.json yet; run "npx anye2e map"/);
 });
+
+test('doctor --adapter passes against the Fastify plugin with AnySSO login', async () => {
+  const fastify = await startApp({}, 'fastify.js');
+  try {
+    const p = e2eProject(fastify.baseURL, { config: ", auth: { provider: 'anysso' }" });
+    const res = p.cli('doctor', '--adapter');
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.match(res.stdout, /ok +adapter test routes answer with token/);
+    assert.match(res.stdout, /ok +adapter token enforced/);
+  } finally {
+    fastify.stop();
+  }
+});

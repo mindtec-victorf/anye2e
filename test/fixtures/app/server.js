@@ -29,7 +29,8 @@ const server = http.createServer(async (req, res) => {
     if (!process.env.FIXTURE_NO_TOKEN && req.headers['x-anye2e-token'] !== TOKEN) return json(res, 401, { error: 'invalid token' });
     const body = await readBody(req);
     if (url.pathname === '/_anye2e/factory') {
-      const rec = { model: body.model, id: nextId++, attributes: body.attributes || {} };
+      const session = /(?:^|;\s*)session=([^;]+)/.exec(req.headers.cookie || '');
+      const rec = { model: body.model, id: nextId++, attributes: body.attributes || {}, by: req.headers.authorization || (session && session[1]) || null };
       records.push(rec);
       return json(res, 201, rec);
     }
