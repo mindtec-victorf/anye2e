@@ -58,3 +58,7 @@ test('report command regenerates the latest run', () => {
   assert.equal(res.status, 0, res.stderr);
   assert.ok(fs.existsSync(path.join(project, '.anye2e/runs/r1/index.html')));
 });
+
+test('report of a run whose Playwright never started shows no tests', () => {
+  assert.match(fs.readFileSync(writeReport(tmpDir()), 'utf8'), /0 passed/);
+});

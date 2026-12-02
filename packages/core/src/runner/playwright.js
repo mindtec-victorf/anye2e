@@ -35,7 +35,7 @@ function writePlaywrightConfig({ config, mode, runDir }) {
     reporter: [['junit', { outputFile: path.join(runDir, 'junit.xml') }], [require.resolve('../reporter')], ['line']],
     use,
   };
-  const file = path.join(runDir, 'playwright.config.js');
+  const file = path.join(runDir, 'playwright.config.cjs');
   fs.writeFileSync(file, `module.exports = ${JSON.stringify(pw, null, 2)};\n`);
   return file;
 }
