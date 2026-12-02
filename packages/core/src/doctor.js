@@ -60,7 +60,7 @@ async function post(baseURL, route, token) {
   return res.status;
 }
 
-/** Checks the adapter contract: route table, the test routes in use (factory for data 'adapter', login for auth 'app') guarded by the token, a 422 factory counting as present, and their absence in production. */
+/** `(config: Config) => Promise<Array<{ name: string, level: 'ok'|'warn'|'fail', detail: string }>>`: checks the adapter contract: the route table, the test routes the config uses (factory for data 'adapter', login for auth 'app') refusing a missing token and answering a valid one (2xx, or 422 from the factory), and their absence on the production probe. */
 async function adapterChecks(config) {
   const token = config.adapter.token || process.env.ANYE2E_TOKEN;
   const testRoutes = [config.data !== 'ui' && '/_anye2e/factory', config.auth.provider === 'app' && '/_anye2e/login'].filter(Boolean);

@@ -7,7 +7,7 @@ const { tmpDir } = require('./tmp');
 const ROOT = path.join(__dirname, '../..');
 const PW_CLI = path.join(ROOT, 'node_modules/@playwright/test/cli.js');
 
-/** Starts a fixture app script (server.js by default) on a free port and resolves with its base URL and a stop function. */
+/** `(env?: Record<string, string>, script?: string) => Promise<{ baseURL: string, stop: () => void }>`: starts the fixture app script under test/fixtures/app (server.js by default) with the extra environment and resolves once it prints its port. */
 function startApp(env = {}, script = 'server.js') {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [path.join(ROOT, 'test/fixtures/app', script)], { env: { ...process.env, ...env } });

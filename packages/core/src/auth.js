@@ -36,7 +36,7 @@ function capture(cmd, args) {
   });
 }
 
-/** Runs an AnySSO subcommand for a profile and returns its last output line parsed as JSON, or null when that line is not JSON. */
+/** `(config: Config, sub: string, name: string, profile: Profile, extra?: string[]) => Promise<object|null>`: runs `anysso <sub> <baseURL> ...extra --user <profile.user or name> --json` (plus `--config` when set) and returns its last output line parsed as JSON, or null when that line is not JSON. */
 async function anysso(config, sub, name, profile, extra = []) {
   const args = [sub, config.baseURL, ...extra, '--user', profile.user || name, '--json'];
   const configPath = config.auth.anyssoConfig || process.env.ANYSSO_CONFIG;
@@ -46,7 +46,7 @@ async function anysso(config, sub, name, profile, extra = []) {
   try { return JSON.parse(last); } catch (_) { return null; }
 }
 
-/** Logs a profile in through AnySSO and returns its session files used in place, plus the bearer `authorization` header of a single-page app session (null otherwise). */
+/** `(config: Config, name: string, profile: Profile) => Promise<{ storageState: string, initScript: string|null, authorization: string|null }>`: logs a profile in through AnySSO and returns its session files, used in place; a storage session also gets its init script and `Bearer <token>` from `anysso export --format token`. Throws AuthError when AnySSO fails or answers another schema. */
 async function anyssoSession(config, name, profile) {
   const result = await anysso(config, 'login', name, profile);
   if (!result) throw new AuthError(`AnySSO did not end with a JSON line for profile "${name}"`);

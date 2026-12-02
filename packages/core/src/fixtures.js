@@ -79,7 +79,7 @@ function sessions() {
   return file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 }
 
-/** Returns the headers carrying a profile session's credentials: its bearer token, else its storage-state cookies whose domain matches the base URL host (path, expiry and secure unchecked), else none. */
+/** `(session: { storageState?: string, authorization?: string|null }|undefined, baseURL: string) => Record<string, string>`: returns the headers carrying a profile session's credentials: `authorization` when the session has a bearer token, else a `cookie` header from the storage-state cookies whose domain is the base URL host or a parent of it (path, expiry and secure flag unchecked), else none. */
 function credentialsOf(session, baseURL) {
   if (!session) return {};
   if (session.authorization) return { authorization: session.authorization };
