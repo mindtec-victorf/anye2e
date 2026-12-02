@@ -8,6 +8,8 @@
   AnySSO single-page app session, otherwise the session cookies.
 - `doctor --adapter` checks only the test routes in use (`factory` for `data: 'adapter'`, `login`
   for `auth.provider: 'app'`) and accepts `422` from the factory for the probe model.
+- `run` works in projects with `"type": "module"`: the generated Playwright config is a `.cjs` file.
+- `run` writes the report even when Playwright stops before running any test.
 
 - Install from GitHub: `npm i -D github:mindtec-victorf/anye2e#semver:^1.1` and, for the Laravel
   adapter, a Composer `git` repository; `preflight` prints the working Composer command.
