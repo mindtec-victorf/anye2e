@@ -13,6 +13,7 @@
     "./config": "./packages/core/src/config.js",
     "./reporter": "./packages/core/src/reporter.js",
     "./global-setup": "./packages/core/src/auth.js",
+    "./fastify": "./packages/core/src/fastify.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -35,7 +36,8 @@
     "@playwright/test": ">=1.50"
   },
   "devDependencies": {
-    "@playwright/test": "1.61.0"
+    "@playwright/test": "1.61.0",
+    "fastify": "5.12.8"
   },
   "keywords": ["e2e", "testing", "playwright", "laravel", "impact-analysis", "claude-code", "plugin", "agent"],
   "repository": {

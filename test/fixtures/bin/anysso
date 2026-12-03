@@ -7,6 +7,10 @@ const mode = process.env.FAKE_ANYSSO_MODE || 'ok-cookie';
 const home = process.env.FAKE_ANYSSO_HOME;
 if (process.env.FAKE_ANYSSO_ARGS) fs.appendFileSync(process.env.FAKE_ANYSSO_ARGS, `${JSON.stringify(process.argv.slice(2))}\n`);
 const user = process.argv[process.argv.indexOf('--user') + 1];
+if (process.argv[2] === 'export') {
+  console.log(JSON.stringify(mode === 'ok-storage' ? { schema: 'anysso.export/1', ok: true, format: 'token', value: `jwt-${user}` } : { schema: 'anysso.export/1', ok: false, reason: 'no_token' }));
+  process.exit(mode === 'ok-storage' ? 0 : 1);
+}
 const dir = path.join(home, 'sessions', 'localhost', user);
 fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ cookies: [{ name: 'session', value: `sso-${user}`, domain: '127.0.0.1', path: '/', expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' }], origins: [] }));

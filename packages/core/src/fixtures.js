@@ -79,6 +79,19 @@ function sessions() {
   return file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 }
 
+/** `(session: { storageState?: string, authorization?: string|null }|undefined, baseURL: string) => Record<string, string>`: returns the headers carrying a profile session's credentials: `authorization` when the session has a bearer token, else a `cookie` header from the storage-state cookies whose domain is the base URL host or a parent of it (path, expiry and secure flag unchecked), else none. */
+function credentialsOf(session, baseURL) {
+  if (!session) return {};
+  if (session.authorization) return { authorization: session.authorization };
+  if (!session.storageState || !fs.existsSync(session.storageState)) return {};
+  const host = new URL(baseURL).hostname;
+  const cookies = (JSON.parse(fs.readFileSync(session.storageState, 'utf8')).cookies || []).filter((c) => {
+    const domain = String(c.domain || '').replace(/^\./, '');
+    return host === domain || host.endsWith(`.${domain}`);
+  });
+  return cookies.length ? { cookie: cookies.map((c) => `${c.name}=${c.value}`).join('; ') } : {};
+}
+
 const test = base.test.extend({
   profile: [null, { option: true }],
 
@@ -146,12 +159,14 @@ const test = base.test.extend({
     await use(appendLedger);
   },
 
-  data: async ({}, use) => {
+  data: async ({ profile }, use) => {
     await use({
       create: async (model, attributes = {}) => {
         const ctx = runtimeContext();
         if (ctx.data === 'ui') throw new Error("data.create is unavailable when data is 'ui'; create the record through the screen");
-        const res = await postJson(new URL('/_anye2e/factory', ctx.baseURL), { model, attributes }, { 'X-AnyE2E-Token': process.env.ANYE2E_TOKEN || '' }, ctx.insecure === true);
+        const all = sessions();
+        const headers = { ...credentialsOf(all[profile || Object.keys(all)[0]], ctx.baseURL), 'X-AnyE2E-Token': process.env.ANYE2E_TOKEN || '' };
+        const res = await postJson(new URL('/_anye2e/factory', ctx.baseURL), { model, attributes }, headers, ctx.insecure === true);
         if (res.status < 200 || res.status >= 300) throw new Error(`data.create("${model}") failed with HTTP ${res.status}: ${res.body.slice(0, 200)}`);
         const rec = JSON.parse(res.body);
         appendLedger(model, rec.id);

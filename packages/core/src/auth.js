@@ -18,7 +18,7 @@ async function appSession(config, name, profile, outDir) {
     const file = path.join(outDir, 'state', `${name}.json`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     await ctx.storageState({ path: file });
-    return { storageState: file, initScript: null };
+    return { storageState: file, initScript: null, authorization: null };
   } finally {
     await ctx.dispose();
   }
@@ -36,18 +36,25 @@ function capture(cmd, args) {
   });
 }
 
-/** Logs a profile in through AnySSO and returns the session files it produced, used in place. */
-async function anyssoSession(config, name, profile) {
-  const args = ['login', config.baseURL, '--user', profile.user || name, '--json'];
+/** `(config: Config, sub: string, name: string, profile: Profile, extra?: string[]) => Promise<object|null>`: runs `anysso <sub> <baseURL> ...extra --user <profile.user or name> --json` (plus `--config` when set) and returns its last output line parsed as JSON, or null when that line is not JSON. */
+async function anysso(config, sub, name, profile, extra = []) {
+  const args = [sub, config.baseURL, ...extra, '--user', profile.user || name, '--json'];
   const configPath = config.auth.anyssoConfig || process.env.ANYSSO_CONFIG;
   if (configPath) args.push('--config', configPath);
   const { out } = await capture(config.auth.anyssoCommand || 'anysso', args);
   const last = out.trim().split('\n').filter(Boolean).pop() || '';
-  let result;
-  try { result = JSON.parse(last); } catch (_) { throw new AuthError(`AnySSO did not end with a JSON line for profile "${name}"`); }
+  try { return JSON.parse(last); } catch (_) { return null; }
+}
+
+/** `(config: Config, name: string, profile: Profile) => Promise<{ storageState: string, initScript: string|null, authorization: string|null }>`: logs a profile in through AnySSO and returns its session files, used in place; a storage session also gets its init script and `Bearer <token>` from `anysso export --format token`. Throws AuthError when AnySSO fails or answers another schema. */
+async function anyssoSession(config, name, profile) {
+  const result = await anysso(config, 'login', name, profile);
+  if (!result) throw new AuthError(`AnySSO did not end with a JSON line for profile "${name}"`);
   if (result.schema !== ANYSSO_SCHEMA) throw new AuthError(`AnySSO answered schema ${result.schema}; AnyE2E expects ${ANYSSO_SCHEMA}`);
   if (!result.ok) throw new AuthError(`AnySSO login failed for profile "${name}": ${result.message || result.reason}`, { reason: result.reason, hints: result.hints || [] });
-  return { storageState: result.files.state, initScript: result.kind === 'storage' ? result.files.initScript : null };
+  if (result.kind !== 'storage') return { storageState: result.files.state, initScript: null, authorization: null };
+  const token = await anysso(config, 'export', name, profile, ['--format', 'token']);
+  return { storageState: result.files.state, initScript: result.files.initScript, authorization: token && token.ok && token.value ? `Bearer ${token.value}` : null };
 }
 
 /** Prepares a session for every configured profile and records their file paths in sessions.json. */

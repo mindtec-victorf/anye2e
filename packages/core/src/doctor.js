@@ -60,9 +60,10 @@ async function post(baseURL, route, token) {
   return res.status;
 }
 
-/** Checks that an adapter follows the contract: route table, guarded test routes and their absence in production. */
+/** `(config: Config) => Promise<Array<{ name: string, level: 'ok'|'warn'|'fail', detail: string }>>`: checks the adapter contract: the route table, the test routes the config uses (factory for data 'adapter', login for auth 'app') refusing a missing token and answering a valid one (2xx, or 422 from the factory), and their absence on the production probe. */
 async function adapterChecks(config) {
   const token = config.adapter.token || process.env.ANYE2E_TOKEN;
+  const testRoutes = [config.data !== 'ui' && '/_anye2e/factory', config.auth.provider === 'app' && '/_anye2e/login'].filter(Boolean);
   const checks = [
     check('adapter route table', async () => {
       const routes = await loadRouteTable(config);
@@ -71,13 +72,13 @@ async function adapterChecks(config) {
       return { detail: `${routes.length} routes, ${named.length} named with files` };
     }),
     check('adapter test routes answer with token', async () => {
-      for (const route of ['/_anye2e/factory', '/_anye2e/login']) {
+      for (const route of testRoutes) {
         const status = await post(config.baseURL, route, token);
-        must(status >= 200 && status < 300, `${route} answered ${status} with the token`);
+        must((status >= 200 && status < 300) || (status === 422 && route === '/_anye2e/factory'), `${route} answered ${status} with the token`);
       }
     }),
     check('adapter token enforced', async () => {
-      for (const route of ['/_anye2e/factory', '/_anye2e/login']) {
+      for (const route of testRoutes) {
         const status = await post(config.baseURL, route, null);
         must(status === 401 || status === 403, `${route} answered ${status} without the token`);
       }
@@ -85,7 +86,7 @@ async function adapterChecks(config) {
   ];
   if (config.adapter.productionProbe) {
     checks.push(check('adapter absent on production probe', async () => {
-      for (const route of ['/_anye2e/factory', '/_anye2e/login']) {
+      for (const route of testRoutes) {
         const status = await post(config.adapter.productionProbe, route, token);
         must(status === 404, `${route} answered ${status} on ${config.adapter.productionProbe}; test routes must not exist there`);
       }

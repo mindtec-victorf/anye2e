@@ -48,7 +48,7 @@ function requirementsSection(matrix) {
 
 /** Writes the self-contained HTML report of a run and returns its path. */
 function writeReport(runDir) {
-  const results = readJson(runDir, 'results.json');
+  const results = readJson(runDir, 'results.json') || {};
   const tests = results.tests || [];
   const count = (s) => tests.filter((t) => t.status === s).length;
   const run = results.run || {};

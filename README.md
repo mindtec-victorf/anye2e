@@ -103,7 +103,8 @@ flowchart LR
 ## Works on
 
 Any web application Playwright can open, on Windows, WSL, macOS and Linux. Requires Node.js 22.13
-or newer. Laravel 8–13 has an official adapter; for other stacks the agent can build one from the
+or newer. Laravel 8–13 has an official adapter, and Fastify servers get the factory route from the
+`anye2e/fastify` plugin; for other stacks the agent can build one from the
 [adapter contract](docs/adapter-contract.md), checked by `npx anye2e doctor --adapter`.
 
 ## Learn more
