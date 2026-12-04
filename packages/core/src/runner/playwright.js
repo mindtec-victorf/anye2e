@@ -47,11 +47,12 @@ function configArgs({ config, mode, runDir }) {
   return ['-c', path.resolve(config.cwd, config.playwrightConfig), '--output', path.join(runDir, 'artifacts'), `--reporter=${reporters.join(',')}`, ...(mode === 'full' ? ['--trace', 'on'] : [])];
 }
 
-/** Starts Playwright Test on the selected spec files and returns the child process with a promise of its exit code. */
-function runPlaywright({ config, files, mode, shard, runDir, contextFile, quiet }) {
+/** Starts Playwright Test on the selected spec files, with `extra` (the arguments given after `--`) at the end, and returns the child process with a promise of its exit code. */
+function runPlaywright({ config, files, mode, shard, extra = [], runDir, contextFile, quiet }) {
   const cli = playwrightCli(config.cwd);
   const args = [cli, 'test', ...configArgs({ config, mode, runDir }), ...files.map((f) => `${escapeRegExp(f)}$`)];
   if (shard) args.push('--shard', shard);
+  args.push(...extra);
   const child = spawn(process.execPath, args, { cwd: config.cwd, stdio: ['ignore', quiet ? 'pipe' : 'inherit', 'inherit'], env: { ...process.env, ANYE2E_CONTEXT: contextFile, PLAYWRIGHT_JUNIT_OUTPUT_FILE: path.join(runDir, 'junit.xml') } });
   if (quiet) child.stdout.pipe(process.stderr);
   const done = new Promise((resolve) => child.on('close', (code) => resolve({ exitCode: code === null ? 1 : code })));

@@ -63,10 +63,17 @@ function outcomes(runDir) {
   return { passed: count('passed'), failed: count('failed'), skipped: count('skipped') };
 }
 
-/** Runs the specs selected for the current event, logging every step to the run's event file. */
+/** `(argv: string[]) => { own: string[], playwright: string[] }`: splits the arguments of `run` at the first `--`; what comes before is for AnyE2E, what comes after goes unchanged to Playwright Test (`-- --project=web --pass-with-no-tests`). Without `--`, every argument is for AnyE2E. */
+function splitArgs(argv) {
+  const cut = argv.indexOf('--');
+  return cut < 0 ? { own: argv, playwright: [] } : { own: argv.slice(0, cut), playwright: argv.slice(cut + 1) };
+}
+
+/** Runs the specs selected for the current event, logging every step to the run's event file. Arguments after `--` go to Playwright Test. */
 async function run(argv) {
+  const split = splitArgs(argv);
   const { values } = parseArgs({
-    args: argv,
+    args: split.own,
     options: {
       event: { type: 'string' }, base: { type: 'string' }, all: { type: 'boolean' }, mode: { type: 'string' },
       shard: { type: 'string' }, env: { type: 'string' }, 'record-network': { type: 'boolean' },
@@ -135,7 +142,7 @@ async function run(argv) {
     const contextFile = path.join(runDir, 'context.json');
     fs.writeFileSync(contextFile, JSON.stringify(context, null, 2));
 
-    const pw = runPlaywright({ config, files: s.specs, mode, shard: values.shard, runDir, contextFile, quiet: values.json || values.events });
+    const pw = runPlaywright({ config, files: s.specs, mode, shard: values.shard, extra: split.playwright, runDir, contextFile, quiet: values.json || values.events });
     emit('playwright', { pid: pw.child.pid });
     let stopped = false;
     const onStop = () => { stopped = true; pw.child.kill('SIGTERM'); };
@@ -162,4 +169,4 @@ async function run(argv) {
   }
 }
 
-module.exports = { run, afterRun };
+module.exports = { run, afterRun, splitArgs };

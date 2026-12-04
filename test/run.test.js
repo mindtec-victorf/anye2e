@@ -33,6 +33,13 @@ test('run --all executes every spec and writes results.json and junit.xml', () =
   assert.ok(fs.existsSync(path.join(p.latest(), 'perf/e2e-specs-benefits-spec-ts.json')));
 });
 
+test('arguments after -- go to Playwright Test unchanged', () => {
+  const p = e2eProject(app.baseURL);
+  const res = p.cli('run', '--all', '--', '--grep', 'lists benefits');
+  assert.equal(res.status, 0, res.stdout + res.stderr);
+  assert.deepEqual(results(p).tests.map((t) => t.spec), ['e2e/specs/benefits.spec.ts']);
+});
+
 test('affected run executes only the mapped spec', () => {
   const p = e2eProject(app.baseURL, { specs: { 'e2e/specs/edit.spec.ts': "import { test, expect } from 'anye2e';\n\ntest('reports', async ({ page }) => {\n  await page.goto('/benefits');\n  await expect(page.locator('h1')).toHaveText('Benefits');\n});\n" } });
   assert.equal(p.cli('map').status, 0);
