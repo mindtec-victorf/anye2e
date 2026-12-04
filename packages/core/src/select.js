@@ -16,7 +16,7 @@ function everything(specs, why) {
   return { all: true, specs: specs.map((s) => s.file), reasons: Object.fromEntries(specs.map((s) => [s.file, [why]])), why };
 }
 
-/** Selects the specs a set of changed files affects, explaining each choice and resolving doubt toward running more. A changed file inside the specs folder that is not a spec runs every spec, unless the impact map lists it for some specs (a spec's recording, say): then it runs those. A changed file that matches `impact.ignore` (unit tests, generated files) selects no spec of its own; dynamic specs still run, as they do for every affected run. */
+/** Selects the specs a set of changed files affects, explaining each choice and resolving doubt toward running more. A changed file inside the specs folder that is not a spec runs every spec, unless the impact map lists it for some specs (a spec's recording, say): then it runs those. A changed file that matches `impact.ignore` (unit tests, generated files) selects no spec of its own; dynamic specs still run, as they do for every affected run. When any changed file is left after `impact.ignore`, the specs matching `impact.always` run too. */
 function selectSpecs({ policy, changes, map, specs, config, requirements = [] }) {
   if (policy === 'all') return everything(specs, 'policy');
   if (!changes.ok) return everything(specs, changes.reason);
@@ -37,6 +37,7 @@ function selectSpecs({ policy, changes, map, specs, config, requirements = [] })
     if (files.includes(s.file)) add(s.file, 'spec-changed');
     for (const f of files) if (reach.has(f)) { add(s.file, `touches:${f}`); mapped.add(f); }
     if (s.dynamic) add(s.file, 'dynamic-visit');
+    if (files.length && matchesAny(s.file, config.impact.always)) add(s.file, 'always');
   }
   const unmapped = files.filter((f) => !mapped.has(f) && !specFiles.has(f) && inside(f, config.impact.sources));
   for (const f of unmapped) {

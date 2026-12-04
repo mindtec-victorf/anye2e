@@ -13,6 +13,7 @@
 | `impact.global` | `[]` | Globs whose change runs everything. |
 | `impact.curated` | `null` | Command that prints the curated part of the map for the current code: a JSON object from each spec to the files whose change selects it. It joins the stored map on every affected run. |
 | `impact.ignore` | `[]` | Globs of changed files that select no spec, such as unit tests and generated files. |
+| `impact.always` | `[]` | Globs of specs that run in every affected run with a change left after `impact.ignore`: the few specs that prove the core flows. |
 | `impact.unmapped` | `'tagged-then-all'` | Changed source file outside the map: `tagged-then-all`, `all` or `none`. |
 | `adapter.routes` | `null` | Command printing the route table; Laravel's `php artisan route:list --json` is read natively. |
 | `adapter.token` | `null` | Token for test routes; usually `process.env.ANYE2E_TOKEN`. |

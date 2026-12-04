@@ -15,7 +15,7 @@ const DEFAULTS = Object.freeze({
   outDir: '.anye2e',
   hosts: ['localhost', '127.0.0.1', '*.test', '*.localhost'],
   events: { 'pr:master': 'all', pr: 'affected', push: 'affected', manual: 'affected' },
-  impact: { unmapped: 'tagged-then-all', global: [], ignore: [], curated: null, sources: ['app', 'src', 'resources', 'lib'] },
+  impact: { unmapped: 'tagged-then-all', global: [], ignore: [], always: [], curated: null, sources: ['app', 'src', 'resources', 'lib'] },
   profiles: {},
   auth: { provider: 'app', anyssoConfig: null },
   data: 'adapter',

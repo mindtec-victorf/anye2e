@@ -38,6 +38,14 @@ test('a changed file that impact.ignore matches selects no spec of its own, even
   assert.deepEqual(sel(['app/Unit.test.php', 'app/B.php'], { config }).specs, ['e2e/specs/b.spec.ts', 'e2e/specs/c.spec.ts']);
 });
 
+test('impact.always adds its specs to every affected run with a change left after impact.ignore', () => {
+  const config = { ...CONFIG, impact: { ...CONFIG.impact, ignore: ['**/*.test.php'], always: ['e2e/specs/a.spec.ts'] } };
+  const s = sel(['app/B.php'], { config });
+  assert.deepEqual(s.specs, ['e2e/specs/a.spec.ts', 'e2e/specs/b.spec.ts', 'e2e/specs/c.spec.ts']);
+  assert.deepEqual(s.reasons['e2e/specs/a.spec.ts'], ['always']);
+  assert.deepEqual(sel(['app/Unit.test.php'], { config }).specs, ['e2e/specs/c.spec.ts']);
+});
+
 test('missing map selects everything with no-impact-map', () => {
   assert.equal(sel(['app/A.php'], { map: null }).why, 'no-impact-map');
 });
