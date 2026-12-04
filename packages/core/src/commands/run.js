@@ -113,7 +113,7 @@ async function run(argv) {
     if (plan.mapStatus.refreshed) say(`${config.map} refreshed (${plan.mapStatus.changed.join(', ') || 'route table changed'}); commit it with your specs\n`);
     if (!s.specs.length) { say(`no specs selected: ${explain(s, plan.event)}\n`); return finish(0); }
     say(s.all ? `running all ${s.specs.length} specs: ${explain(s, plan.event)}\n` : `running ${s.specs.length} affected spec(s)\n`);
-    if (!config.network.replay || values['record-network']) await assertReachable(config.baseURL);
+    if ((!config.network.replay && !config.playwrightConfig) || values['record-network']) await assertReachable(config.baseURL);
 
     const routesFile = path.join(runDir, 'routes.json');
     let routes = [];

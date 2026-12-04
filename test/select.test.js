@@ -70,6 +70,14 @@ test('support file under the specs directory selects everything', () => {
   assert.equal(sel(['e2e/specs/support/login.ts']).why, 'spec-support:e2e/specs/support/login.ts');
 });
 
+test('support file the map lists for a spec selects only that spec', () => {
+  const map = { ...MAP, curated: { ...MAP.curated, 'e2e/specs/a.spec.ts': ['e2e/specs/recordings/a.json'] } };
+  const s = sel(['e2e/specs/recordings/a.json'], { map });
+  assert.equal(s.all, false);
+  assert.deepEqual(s.reasons['e2e/specs/a.spec.ts'], ['touches:e2e/specs/recordings/a.json']);
+  assert.ok(!s.specs.includes('e2e/specs/b.spec.ts'));
+});
+
 test('unmapped source file with matching requirement selects tagged specs', () => {
   const s = sel(['app/Other.php'], { requirements: [{ id: 'T1-R1', files: ['app/Other*.php'], status: 'active' }] });
   assert.equal(s.all, false);

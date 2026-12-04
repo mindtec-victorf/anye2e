@@ -16,7 +16,7 @@ function everything(specs, why) {
   return { all: true, specs: specs.map((s) => s.file), reasons: Object.fromEntries(specs.map((s) => [s.file, [why]])), why };
 }
 
-/** Selects the specs a set of changed files affects, explaining each choice and resolving doubt toward running more. */
+/** Selects the specs a set of changed files affects, explaining each choice and resolving doubt toward running more. A changed file inside the specs folder that is not a spec runs every spec, unless the impact map lists it for some specs (a spec's recording, say): then it runs those. */
 function selectSpecs({ policy, changes, map, specs, config, requirements = [] }) {
   if (policy === 'all') return everything(specs, 'policy');
   if (!changes.ok) return everything(specs, changes.reason);
@@ -25,7 +25,8 @@ function selectSpecs({ policy, changes, map, specs, config, requirements = [] })
   const global = files.find((f) => matchesAny(f, config.impact.global));
   if (global) return everything(specs, `global-file:${global}`);
   const specFiles = new Set(specs.map((s) => s.file));
-  const support = files.find((f) => inside(f, [config.specs]) && !specFiles.has(f));
+  const reached = new Set([...Object.values(map.generated || {}), ...Object.values(map.curated || {})].flat());
+  const support = files.find((f) => inside(f, [config.specs]) && !specFiles.has(f) && !reached.has(f));
   if (support) return everything(specs, `spec-support:${support}`);
 
   const reasons = {};

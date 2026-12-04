@@ -25,6 +25,7 @@ const DEFAULTS = Object.freeze({
   network: { replay: null },
   insecure: false,
   playwright: {},
+  playwrightConfig: null,
   status: { context: 'anye2e/full', reportUrl: null, publish: 'auto' },
   environments: {},
 });

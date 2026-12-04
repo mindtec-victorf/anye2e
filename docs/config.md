@@ -32,6 +32,7 @@
 | `status.reportUrl` | `null` | Link template with `{run}` and `{sha}`. |
 | `insecure` | `false` | Accept invalid TLS certificates. |
 | `playwright` | `{}` | JSON values merged into the generated Playwright config; assertions time out after 2 s unless `playwright.expect.timeout` says otherwise. |
+| `playwrightConfig` | `null` | Path of the project's own Playwright config. When set, `run` uses it as is (projects, setup, `use`, the app it starts) instead of a generated one, adds the AnyE2E, JUnit and line reporters and the run's artifacts folder, and skips the reachability check, since the config starts the app. Profile sessions are not prepared. |
 | `environments` | `{}` | Named overrides selected with `--env <name>`. |
 
 ## Commands
