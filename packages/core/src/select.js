@@ -64,6 +64,7 @@ function explain(selection, event) {
     affected: 'specs reaching the changed files',
     'nothing-affected': 'no spec reaches the changed files',
     'route-table-unavailable': 'the route table is unavailable',
+    'curated-map-unavailable': 'the impact.curated command failed',
   };
   return reasons[kind] || selection.why;
 }

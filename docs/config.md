@@ -11,6 +11,7 @@
 | `events` | `{ 'pr:master': 'all', pr, push, manual: 'affected' }` | Policy per event; `<event>:<branch>` wins over `<event>`. |
 | `impact.sources` | `['app','src','resources','lib']` | Directories followed by the impact map. |
 | `impact.global` | `[]` | Globs whose change runs everything. |
+| `impact.curated` | `null` | Command that prints the curated part of the map for the current code: a JSON object from each spec to the files whose change selects it. It joins the stored map on every affected run. |
 | `impact.ignore` | `[]` | Globs of changed files that select no spec, such as unit tests and generated files. |
 | `impact.unmapped` | `'tagged-then-all'` | Changed source file outside the map: `tagged-then-all`, `all` or `none`. |
 | `adapter.routes` | `null` | Command printing the route table; Laravel's `php artisan route:list --json` is read natively. |

@@ -110,6 +110,7 @@ async function run(argv) {
     result.selected = s.specs.length;
     emit('plan', { event: plan.event, policy: plan.policy, selected: s.specs.length, all: s.all, why: s.why, mapRefreshed: plan.mapStatus.refreshed });
     if (plan.routesError) say(`route table unavailable (${plan.routesError}); running every spec\n`);
+    if (plan.curatedError) say(`curated map unavailable (${plan.curatedError}); running every spec\n`);
     if (plan.mapStatus.refreshed) say(`${config.map} refreshed (${plan.mapStatus.changed.join(', ') || 'route table changed'}); commit it with your specs\n`);
     if (!s.specs.length) { say(`no specs selected: ${explain(s, plan.event)}\n`); return finish(0); }
     say(s.all ? `running all ${s.specs.length} specs: ${explain(s, plan.event)}\n` : `running ${s.specs.length} affected spec(s)\n`);
