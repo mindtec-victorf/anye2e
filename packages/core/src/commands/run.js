@@ -63,10 +63,17 @@ function outcomes(runDir) {
   return { passed: count('passed'), failed: count('failed'), skipped: count('skipped') };
 }
 
-/** Runs the specs selected for the current event, logging every step to the run's event file. */
+/** `(argv: string[]) => { own: string[], playwright: string[] }`: splits the arguments of `run` at the first `--`; what comes before is for AnyE2E, what comes after goes unchanged to Playwright Test (`-- --project=web --pass-with-no-tests`). Without `--`, every argument is for AnyE2E. */
+function splitArgs(argv) {
+  const cut = argv.indexOf('--');
+  return cut < 0 ? { own: argv, playwright: [] } : { own: argv.slice(0, cut), playwright: argv.slice(cut + 1) };
+}
+
+/** Runs the specs selected for the current event, logging every step to the run's event file. Arguments after `--` go to Playwright Test. */
 async function run(argv) {
+  const split = splitArgs(argv);
   const { values } = parseArgs({
-    args: argv,
+    args: split.own,
     options: {
       event: { type: 'string' }, base: { type: 'string' }, all: { type: 'boolean' }, mode: { type: 'string' },
       shard: { type: 'string' }, env: { type: 'string' }, 'record-network': { type: 'boolean' },
@@ -110,10 +117,11 @@ async function run(argv) {
     result.selected = s.specs.length;
     emit('plan', { event: plan.event, policy: plan.policy, selected: s.specs.length, all: s.all, why: s.why, mapRefreshed: plan.mapStatus.refreshed });
     if (plan.routesError) say(`route table unavailable (${plan.routesError}); running every spec\n`);
+    if (plan.curatedError) say(`curated map unavailable (${plan.curatedError}); running every spec\n`);
     if (plan.mapStatus.refreshed) say(`${config.map} refreshed (${plan.mapStatus.changed.join(', ') || 'route table changed'}); commit it with your specs\n`);
     if (!s.specs.length) { say(`no specs selected: ${explain(s, plan.event)}\n`); return finish(0); }
     say(s.all ? `running all ${s.specs.length} specs: ${explain(s, plan.event)}\n` : `running ${s.specs.length} affected spec(s)\n`);
-    if (!config.network.replay || values['record-network']) await assertReachable(config.baseURL);
+    if ((!config.network.replay && !config.playwrightConfig) || values['record-network']) await assertReachable(config.baseURL);
 
     const routesFile = path.join(runDir, 'routes.json');
     let routes = [];
@@ -134,7 +142,7 @@ async function run(argv) {
     const contextFile = path.join(runDir, 'context.json');
     fs.writeFileSync(contextFile, JSON.stringify(context, null, 2));
 
-    const pw = runPlaywright({ config, files: s.specs, mode, shard: values.shard, runDir, contextFile, quiet: values.json || values.events });
+    const pw = runPlaywright({ config, files: s.specs, mode, shard: values.shard, extra: split.playwright, runDir, contextFile, quiet: values.json || values.events });
     emit('playwright', { pid: pw.child.pid });
     let stopped = false;
     const onStop = () => { stopped = true; pw.child.kill('SIGTERM'); };
@@ -161,4 +169,4 @@ async function run(argv) {
   }
 }
 
-module.exports = { run, afterRun };
+module.exports = { run, afterRun, splitArgs };
