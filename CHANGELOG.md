@@ -10,6 +10,10 @@
   for `auth.provider: 'app'`) and accepts `422` from the factory for the probe model.
 - `run` works in projects with `"type": "module"`: the generated Playwright config is a `.cjs` file.
 - `run` writes the report even when Playwright stops before running any test.
+- `playwrightConfig`: `run` runs the project's own Playwright config (its projects, setup and `use`)
+  with the AnyE2E reporter added, instead of the generated one.
+- A support file in the specs folder that the impact map lists for some specs selects only those
+  specs, not every spec.
 
 - Install from GitHub: `npm i -D github:mindtec-victorf/anye2e#semver:^1.1` and, for the Laravel
   adapter, a Composer `git` repository; `preflight` prints the working Composer command.
