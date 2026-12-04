@@ -32,6 +32,12 @@ test('policy all selects everything', () => {
   assert.equal(s.specs.length, 3);
 });
 
+test('a changed file that impact.ignore matches selects no spec of its own, even when it is unmapped', () => {
+  const config = { ...CONFIG, impact: { ...CONFIG.impact, ignore: ['**/*.test.php'] } };
+  assert.deepEqual(sel(['app/Unit.test.php'], { config }).specs, ['e2e/specs/c.spec.ts']);
+  assert.deepEqual(sel(['app/Unit.test.php', 'app/B.php'], { config }).specs, ['e2e/specs/b.spec.ts', 'e2e/specs/c.spec.ts']);
+});
+
 test('missing map selects everything with no-impact-map', () => {
   assert.equal(sel(['app/A.php'], { map: null }).why, 'no-impact-map');
 });

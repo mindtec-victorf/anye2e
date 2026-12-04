@@ -12,6 +12,7 @@
 - `run` writes the report even when Playwright stops before running any test.
 - `playwrightConfig`: `run` runs the project's own Playwright config (its projects, setup and `use`)
   with the AnyE2E reporter added, instead of the generated one.
+- `impact.ignore`: globs of changed files that select no spec, such as unit tests and generated files.
 - A support file in the specs folder that the impact map lists for some specs selects only those
   specs, not every spec.
 

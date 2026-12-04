@@ -11,6 +11,7 @@
 | `events` | `{ 'pr:master': 'all', pr, push, manual: 'affected' }` | Policy per event; `<event>:<branch>` wins over `<event>`. |
 | `impact.sources` | `['app','src','resources','lib']` | Directories followed by the impact map. |
 | `impact.global` | `[]` | Globs whose change runs everything. |
+| `impact.ignore` | `[]` | Globs of changed files that select no spec, such as unit tests and generated files. |
 | `impact.unmapped` | `'tagged-then-all'` | Changed source file outside the map: `tagged-then-all`, `all` or `none`. |
 | `adapter.routes` | `null` | Command printing the route table; Laravel's `php artisan route:list --json` is read natively. |
 | `adapter.token` | `null` | Token for test routes; usually `process.env.ANYE2E_TOKEN`. |
