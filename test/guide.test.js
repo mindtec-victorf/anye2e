@@ -146,6 +146,20 @@ test('a theme is embedded whole: tokens, fonts and logo', () => {
   assert.match(html, /<img src="data:image\/svg\+xml;base64,/);
 });
 
+test('export flow writes a page per capture and the AnyFlow commands that join them', () => {
+  const p = project();
+  const r = p.cli('export', 'flow', '--json');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const out = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.equal(out.schema, 'anye2e.flow/1');
+  const flow = out.flows.find((f) => f.id === 'creates-a-benefit');
+  assert.ok(flow && flow.screens >= 2, JSON.stringify(out.flows));
+  const build = fs.readFileSync(path.join(p.dir, flow.dir, 'build.sh'), 'utf8');
+  assert.match(build, /\$AF init --flow 'flows\/creates-a-benefit'/);
+  assert.match(build, /\$AF add-edge --flow 'flows\/creates-a-benefit' --from s1 --to s2 --label '.*Save/);
+  assert.match(fs.readFileSync(path.join(p.dir, flow.dir, 's1.html'), 'utf8'), /<img src="data:image\/png;base64,/);
+});
+
 test('export guide without a recorded run says so', () => {
   const p = e2eProject(app.baseURL);
   const r = p.cli('export', 'guide');

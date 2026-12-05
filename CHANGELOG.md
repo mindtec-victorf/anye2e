@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `export flow`: turns the captures of passed tests into AnyFlow flows, one screen per capture and
+  the steps between two captures as the arrow, with a `build.sh` of AnyFlow commands.
 - `requirement add`: adds a requirement to `e2e/requirements.yaml`, keeping its comments, and lists
   the specs that visit the screen of `--url`, so a comment left on a screen reaches the right spec.
 - `preflight` no longer asks for an adapter outside Laravel when `playwrightConfig` is set: the

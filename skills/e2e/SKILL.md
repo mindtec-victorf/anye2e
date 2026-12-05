@@ -73,6 +73,11 @@ requirements as the expected result. Write test titles and requirement titles fo
 will follow them. `--voice` changes the sentences and labels (same format as an AnyGuide voice);
 `--theme` reads `theme.css` and `logo.svg|png`. `--json` prints one `anye2e.guide/1` line.
 
+`npx anye2e export flow` turns the same run into AnyFlow flows: each capture becomes a screen and
+the steps between two captures the arrow. It writes `.anye2e/runs/<id>/flow/<scenario>/` with one
+page per capture and `build.sh`; run it with `AF` set to the AnyFlow CLI to build
+`flows/<scenario>`, then open it on the AnyFeedback canvas.
+
 ## Exploring
 
 Use `agent-browser` to read the screen cheaply before writing a spec:
