@@ -31,7 +31,7 @@ function dismiss(cwd, id, { hours = DEFAULT_HOURS, outDir = '.anye2e' } = {}) {
   return state.dismissed[id];
 }
 
-/** Checks what the project has installed for AnyE2E and reports each missing piece with its fix and whether it was dismissed. */
+/** Checks what the project has installed for AnyE2E and reports each missing piece with its fix and whether it was dismissed; outside Laravel, a project with its own Playwright config needs no adapter. */
 function preflight(cwd, { config = null, outDir = '.anye2e' } = {}) {
   const dismissed = readState(cwd, outDir).dismissed;
   const active = (id) => Boolean(dismissed[id] && new Date(dismissed[id]) > new Date());
@@ -46,7 +46,7 @@ function preflight(cwd, { config = null, outDir = '.anye2e' } = {}) {
   } else {
     checks.push({
       id: 'adapter',
-      ok: Boolean(config && config.adapter && config.adapter.routes),
+      ok: Boolean(config && ((config.adapter && config.adapter.routes) || config.playwrightConfig)),
       message: 'no adapter for this stack yet; the e2e skill can build one following docs/adapter-contract.md, and until then affected runs fall back to tags or the whole suite',
       fix: 'build e2e/adapter/ and set adapter.routes in anye2e.config.mjs',
     });

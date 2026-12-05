@@ -52,3 +52,8 @@ test('cli preflight lists pending checks and dismiss silences them', () => {
   assert.equal(after.status, 0);
   assert.equal(JSON.parse(after.stdout).checks.find((x) => x.id === 'laravel-adapter').dismissed, true);
 });
+
+test('other stacks with their own Playwright config need no adapter', () => {
+  const c = preflight(tmpDir({ Gemfile: '' }), { config: { playwrightConfig: 'e2e/playwright.config.mjs' } }).find((x) => x.id === 'adapter');
+  assert.equal(c.ok, true);
+});

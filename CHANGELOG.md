@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `preflight` no longer asks for an adapter outside Laravel when `playwrightConfig` is set: the
+  project's own config starts and seeds the app.
 - `blur`: the project adds CSS selectors, text patterns and table columns to hide in captures and
   failure screenshots, such as account numbers and balances.
 - Failure screenshots in `basic` and `medium` modes are taken blurred by AnyE2E instead of by
