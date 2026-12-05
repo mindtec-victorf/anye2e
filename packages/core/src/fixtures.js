@@ -107,6 +107,15 @@ const test = base.test.extend({
     await use();
   }, { auto: true }],
 
+  failureShot: [async ({ page }, use, testInfo) => {
+    await use();
+    if (testInfo.status === testInfo.expectedStatus || page.isClosed() || runtimeContext().mode === 'full') return;
+    const { selectors: mask = [], patterns = [], columns = [] } = runtimeContext().blur || {};
+    const file = testInfo.outputPath('failure.png');
+    await page.evaluate(inPageBlur, { typed: [], mask, patterns, columns }).catch(() => 0);
+    await page.screenshot({ path: file, fullPage: true }).then(() => testInfo.attach('screenshot', { path: file, contentType: 'image/png' }), () => {});
+  }, { auto: true }],
+
   profile: [null, { option: true }],
 
   storageState: async ({ profile }, use, testInfo) => {
@@ -195,7 +204,8 @@ const test = base.test.extend({
         if (runtimeContext().mode === 'basic') return;
         const file = testInfo.outputPath(`${String(testInfo.attachments.length).padStart(2, '0')}-${label.replace(/[^\w-]+/g, '-')}.png`);
         const typed = (guideSteps || []).filter((s) => s.value && !String(s.value).startsWith('env:')).map((s) => s.value);
-        await page.evaluate(inPageBlur, { typed });
+        const { selectors: mask = [], patterns = [], columns = [] } = runtimeContext().blur || {};
+        await page.evaluate(inPageBlur, { typed, mask, patterns, columns });
         await page.screenshot({ path: file, fullPage: true });
         await page.evaluate(inPageUnblur);
         await testInfo.attach(`capture:${label}`, { path: file, contentType: 'image/png' });

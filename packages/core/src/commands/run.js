@@ -140,7 +140,7 @@ async function run(argv) {
       ledger: path.join(runDir, 'ledger.jsonl'), sessionsFile: path.join(runDir, 'sessions.json'), eventsFile, startedAtMs,
       networkReplay: values['record-network'] ? null : abs(config.network.replay),
       networkRecord: values['record-network'] ? abs(config.network.replay) : null,
-      run: { id, event: plan.event, policy: plan.policy, mode, sha }, cpu,
+      run: { id, event: plan.event, policy: plan.policy, mode, sha }, cpu, blur: config.blur,
       selection: s,
     };
     if (context.networkRecord) fs.mkdirSync(context.networkRecord, { recursive: true });

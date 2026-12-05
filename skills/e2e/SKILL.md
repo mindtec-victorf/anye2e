@@ -177,3 +177,6 @@ When `npx anye2e preflight` reports the `adapter` check for a stack with no offi
 - Test routes exist only where the adapter allows them; `doctor --adapter` proves it.
 - Proof is real or absent: no mocked screens, no reused screenshots, no forged sessions.
 - AnySSO configuration and sessions stay outside the repository; AnyE2E uses them in place.
+- Against real data (a client copy or homolog), set `blur` in the config for what the built-in
+  rules miss (account numbers, balances, addresses). Traces and `full` mode output keep
+  everything unblurred: they never leave the machine (no ticket, CI artifact or message).

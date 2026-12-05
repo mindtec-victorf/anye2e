@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `blur`: the project adds CSS selectors, text patterns and table columns to hide in captures and
+  failure screenshots, such as account numbers and balances.
+- Failure screenshots in `basic` and `medium` modes are taken blurred by AnyE2E instead of by
+  Playwright. `full` mode, for investigation, keeps everything unblurred: never share its output.
 - `run --repeat n`: runs each test n times; `results.json` keeps every outcome in `attempts`, marks
   `flaky` the tests whose outcomes mix passed and failed, and the run lists them. A repetition that
   failed fails the test; a retry keeps its last outcome.

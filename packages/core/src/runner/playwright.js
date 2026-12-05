@@ -5,8 +5,8 @@ const { spawn } = require('child_process');
 const { DependencyError } = require('../errors');
 
 const MODE_USE = {
-  basic: { screenshot: 'only-on-failure', trace: 'retain-on-failure', video: 'off' },
-  medium: { screenshot: 'only-on-failure', trace: 'retain-on-failure', video: 'off' },
+  basic: { screenshot: 'off', trace: 'retain-on-failure', video: 'off' },
+  medium: { screenshot: 'off', trace: 'retain-on-failure', video: 'off' },
   full: { screenshot: 'on', trace: 'on', video: 'on' },
 };
 

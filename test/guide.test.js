@@ -53,6 +53,19 @@ test('blur hides personal data and keeps what the test typed', async () => {
   }
 });
 
+test('blur adds the project patterns, columns and selectors', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<p id="acct">Conta 12345-6</p><p id="free">Saldo</p><b class="secret">x</b><table><thead><tr><th>Saldo</th><th>Tipo</th></tr></thead><tbody><tr><td id="bal">R$ 10,00</td><td id="kind">corrente</td></tr></tbody></table>');
+    await page.evaluate(inPageBlur, { typed: [], mask: ['.secret'], patterns: ['\\b\\d{5}-\\d\\b'], columns: ['saldo'] });
+    const f = (sel) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).filter, sel);
+    assert.deepEqual([await f('#acct'), await f('.secret'), await f('#bal'), await f('#free'), await f('#kind')], ['blur(6px)', 'blur(6px)', 'blur(6px)', 'none', 'none']);
+  } finally {
+    await browser.close();
+  }
+});
+
 const SPEC = `import { test, expect } from 'anye2e';
 
 test('creates a benefit @T9-R1', async ({ visit, page, step, stamp }) => {
