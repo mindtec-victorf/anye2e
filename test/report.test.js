@@ -62,3 +62,18 @@ test('report command regenerates the latest run', () => {
 test('report of a run whose Playwright never started shows no tests', () => {
   assert.match(fs.readFileSync(writeReport(tmpDir()), 'utf8'), /0 passed/);
 });
+
+test('report marks a flaky test and counts the flaky ones', () => {
+  const dir = runDir();
+  const file = path.join(dir, 'results.json');
+  const results = JSON.parse(fs.readFileSync(file, 'utf8'));
+  Object.assign(results.tests[1], { flaky: true, attempts: ['passed', 'failed'] });
+  fs.writeFileSync(file, JSON.stringify(results));
+  const html = fs.readFileSync(writeReport(dir), 'utf8');
+  assert.match(html, /1 flaky/);
+  assert.match(html, /class="pill flaky" title="passed, failed"/);
+});
+
+test('report without flaky tests shows no flaky count', () => {
+  assert.doesNotMatch(fs.readFileSync(writeReport(runDir()), 'utf8'), /flaky<\/span>/);
+});

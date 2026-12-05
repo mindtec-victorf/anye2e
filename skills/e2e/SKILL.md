@@ -105,6 +105,22 @@ npx anye2e stop                    # ends the latest run; its state becomes "sto
 `--events` streams the event lines to stdout while the run happens. A failure listed by
 `status` can be investigated before the run ends.
 
+## Flaky tests
+
+A test that passes only sometimes hides a real failure. Most come from a fixed wait: write the
+test to wait for a state (a response finished, a row with the stamp visible, a button enabled),
+never for a number of milliseconds.
+
+```bash
+npx anye2e run --repeat 3      # each test 3 times; tests with mixed outcomes are listed as flaky
+npx anye2e run --cpu 6         # Chromium 6 times slower: shows what passes only on a fast machine
+```
+
+`results.json` keeps every outcome of a repeated test in `attempts` and sets `flaky`; the report
+marks it. A flaky test is a finding: fix the wait or report the bug, never add a retry to hide it.
+Projects with their own Playwright fixtures call `throttleCpu(context)` from `anye2e` once per
+context for `--cpu` to reach their pages.
+
 ## Running before master
 
 The full suite proves a commit. Run it on a clean tree:
@@ -116,6 +132,10 @@ npx anye2e verify          # exit 0 only when HEAD carries a passing anye2e/full
 
 A new commit needs a new proof. Other events (`pr`, `push`, `manual`) run only the affected
 specs, as configured in `events` of `anye2e.config.mjs`.
+
+In a pull request, compare against its target branch: `npx anye2e run --base origin/<target>`
+runs the specs the pull request affects, and the arguments after `--` go to Playwright Test
+(`-- --project=screens`).
 
 ## Impact map
 
