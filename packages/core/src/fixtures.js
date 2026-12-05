@@ -92,7 +92,21 @@ function credentialsOf(session, baseURL) {
   return cookies.length ? { cookie: cookies.map((c) => `${c.name}=${c.value}`).join('; ') } : {};
 }
 
+/** Slows the CPU of every page of a browser context `rate` times, through the Chrome DevTools Protocol (`Emulation.setCPUThrottlingRate`), including pages opened later. The rate defaults to the run's `--cpu`. Does nothing for a rate of 1 or less, or outside Chromium. Projects with their own fixtures call it once per context. */
+async function throttleCpu(context, rate = runtimeContext().cpu || 1) {
+  const browser = context.browser();
+  if (!(rate > 1) || !browser || browser.browserType().name() !== 'chromium') return;
+  const apply = async (page) => (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate });
+  context.on('page', (page) => void apply(page).catch(() => {}));
+  await Promise.all(context.pages().map(apply));
+}
+
 const test = base.test.extend({
+  cpu: [async ({ context }, use) => {
+    await throttleCpu(context);
+    await use();
+  }, { auto: true }],
+
   profile: [null, { option: true }],
 
   storageState: async ({ profile }, use, testInfo) => {
@@ -228,4 +242,4 @@ const test = base.test.extend({
   }, { auto: true }],
 });
 
-module.exports = { test, expect: base.expect, fillUri, parseServerTiming, newStamp };
+module.exports = { test, expect: base.expect, fillUri, parseServerTiming, newStamp, throttleCpu };

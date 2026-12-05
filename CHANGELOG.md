@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `run --repeat n`: runs each test n times; `results.json` keeps every outcome in `attempts`, marks
+  `flaky` the tests whose outcomes mix passed and failed, and the run lists them. A repetition that
+  failed fails the test; a retry keeps its last outcome.
+- `run --cpu n`: slows the CPU of every Chromium page n times through the DevTools Protocol, to show
+  the tests that pass only on a fast machine. `throttleCpu(context)` does the same in projects with
+  their own fixtures.
+
 - `anye2e/fastify`: a Fastify plugin that serves `POST /_anye2e/factory` from factories the
   application registers.
 - `data.create` sends the credentials of the test's profile to the factory: the bearer token of an

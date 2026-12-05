@@ -43,7 +43,7 @@
 | Command | Does |
 |---|---|
 | `npx anye2e init [--run-on local\|ci] [--hook]` | Scaffold config, example spec, requirements, workflow or hook. |
-| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network] [--events] [--json] [-- <playwright args>]` | Select, run and report; `--events` streams the event log, `--json` ends with the run result, and the arguments after `--` go to Playwright Test. |
+| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network] [--repeat n] [--cpu n] [--events] [--json] [-- <playwright args>]` | Select, run and report; `--events` streams the event log, `--json` ends with the run result, and the arguments after `--` go to Playwright Test. `--repeat n` runs each test n times and lists as flaky the tests whose outcomes mix passed and failed; `--cpu n` slows the CPU of every Chromium page n times (projects with their own fixtures call `throttleCpu(context)`). |
 | `npx anye2e preflight [--json] [--dismiss id] [--hours n]` | List missing pieces (adapter) with the install command; `--dismiss` silences one for 8 hours. |
 | `npx anye2e impact [--json]` | Show the selection and its reasons. |
 | `npx anye2e status [--run id] [--json]` | State of the latest run from its event log. |

@@ -60,7 +60,8 @@ function outcomes(runDir) {
   const file = path.join(runDir, 'results.json');
   const tests = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).tests : [];
   const count = (st) => tests.filter((t) => t.status === st).length;
-  return { passed: count('passed'), failed: count('failed'), skipped: count('skipped') };
+  const flaky = tests.filter((t) => t.flaky).map((t) => `${t.spec} › ${t.title}`);
+  return { passed: count('passed'), failed: count('failed'), skipped: count('skipped'), flaky };
 }
 
 /** `(argv: string[]) => { own: string[], playwright: string[] }`: splits the arguments of `run` at the first `--`; what comes before is for AnyE2E, what comes after goes unchanged to Playwright Test (`-- --project=web --pass-with-no-tests`). Without `--`, every argument is for AnyE2E. */
@@ -69,7 +70,7 @@ function splitArgs(argv) {
   return cut < 0 ? { own: argv, playwright: [] } : { own: argv.slice(0, cut), playwright: argv.slice(cut + 1) };
 }
 
-/** Runs the specs selected for the current event, logging every step to the run's event file. Arguments after `--` go to Playwright Test. */
+/** Runs the specs selected for the current event, logging every step to the run's event file. Arguments after `--` go to Playwright Test. `--repeat N` runs each test N times and lists the tests whose outcomes mix passed and failed as flaky; `--cpu N` (or `Nx`) slows the CPU of every Chromium page N times, to show the tests that pass only on a fast machine. */
 async function run(argv) {
   const split = splitArgs(argv);
   const { values } = parseArgs({
@@ -77,9 +78,13 @@ async function run(argv) {
     options: {
       event: { type: 'string' }, base: { type: 'string' }, all: { type: 'boolean' }, mode: { type: 'string' },
       shard: { type: 'string' }, env: { type: 'string' }, 'record-network': { type: 'boolean' },
-      events: { type: 'boolean' }, json: { type: 'boolean' },
+      events: { type: 'boolean' }, json: { type: 'boolean' }, repeat: { type: 'string' }, cpu: { type: 'string' },
     },
   });
+  const repeat = values.repeat === undefined ? 1 : Number(values.repeat);
+  const cpu = values.cpu === undefined ? 1 : Number(String(values.cpu).replace(/x$/i, ''));
+  if (!Number.isInteger(repeat) || repeat < 1) { process.stderr.write('anye2e: --repeat must be a whole number of 1 or more\n'); return 2; }
+  if (!(cpu >= 1)) { process.stderr.write('anye2e: --cpu must be a slowdown of 1 or more, such as 4 or 4x\n'); return 2; }
   const say = (msg) => (values.json ? process.stderr : process.stdout).write(msg);
   const config = await loadConfig(process.cwd(), { env: values.env });
   assertHostAllowed(config.baseURL, config.hosts);
@@ -97,7 +102,7 @@ async function run(argv) {
   const emit = createEvents(eventsFile, startedAtMs);
   const stopTail = values.events ? tail(eventsFile) : () => {};
   const rel = (p) => path.relative(config.cwd, p);
-  const result = { schema: 'anye2e.run/1', ok: false, id, policy: null, selected: 0, passed: 0, failed: 0, skipped: 0, status: null, results: rel(path.join(runDir, 'results.json')), report: rel(path.join(runDir, 'index.html')), events: rel(eventsFile) };
+  const result = { schema: 'anye2e.run/1', ok: false, id, policy: null, selected: 0, passed: 0, failed: 0, skipped: 0, flaky: [], status: null, results: rel(path.join(runDir, 'results.json')), report: rel(path.join(runDir, 'index.html')), events: rel(eventsFile) };
   const finish = (code, extra = {}) => {
     emit('done', { ok: code === 0, code, ...extra });
     stopTail();
@@ -135,14 +140,14 @@ async function run(argv) {
       ledger: path.join(runDir, 'ledger.jsonl'), sessionsFile: path.join(runDir, 'sessions.json'), eventsFile, startedAtMs,
       networkReplay: values['record-network'] ? null : abs(config.network.replay),
       networkRecord: values['record-network'] ? abs(config.network.replay) : null,
-      run: { id, event: plan.event, policy: plan.policy, mode, sha },
+      run: { id, event: plan.event, policy: plan.policy, mode, sha }, cpu,
       selection: s,
     };
     if (context.networkRecord) fs.mkdirSync(context.networkRecord, { recursive: true });
     const contextFile = path.join(runDir, 'context.json');
     fs.writeFileSync(contextFile, JSON.stringify(context, null, 2));
 
-    const pw = runPlaywright({ config, files: s.specs, mode, shard: values.shard, extra: split.playwright, runDir, contextFile, quiet: values.json || values.events });
+    const pw = runPlaywright({ config, files: s.specs, mode, shard: values.shard, extra: repeat > 1 ? ['--repeat-each', String(repeat), ...split.playwright] : split.playwright, runDir, contextFile, quiet: values.json || values.events });
     emit('playwright', { pid: pw.child.pid });
     let stopped = false;
     const onStop = () => { stopped = true; pw.child.kill('SIGTERM'); };
@@ -160,6 +165,7 @@ async function run(argv) {
       emit('post', { step: name, code: contribution });
       code = Math.max(code, contribution);
     }
+    if (result.flaky.length) say(`flaky (passed and failed across attempts): ${result.flaky.length}\n${result.flaky.map((t) => `  ${t}\n`).join('')}`);
     say(`results: ${result.results}\n`);
     return finish(code);
   } catch (e) {
