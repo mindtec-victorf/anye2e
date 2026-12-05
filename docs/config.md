@@ -49,6 +49,7 @@
 | `npx anye2e impact [--json]` | Show the selection and its reasons. |
 | `npx anye2e status [--run id] [--json]` | State of the latest run from its event log. |
 | `npx anye2e stop [--run id]` | Stop a running run. |
+| `npx anye2e requirement add --id <ref>-<rule> --title T [--url U] [--link L] [--json]` | Add a requirement, such as a comment left on a screen, and list the specs that visit the route of `--url`. |
 | `npx anye2e map [--check]` | Write or check `anye2e.map.json`. |
 | `npx anye2e verify [--sha HEAD]` | Check the `anye2e/full` status of a commit. |
 | `npx anye2e report [--run id]` | Regenerate the HTML report. |

@@ -131,8 +131,9 @@ test('route table reads the native laravel route:list format', async () => {
 });
 
 test('specsForUrl finds the specs that visit the route of an address, parameters included', () => {
-  const map = { inputs: { routes: [['benefits.index', 'benefits', 'a.php'], ['benefits.show', 'benefits/{benefit}', 'b.php']], specs: [['e2e/specs/list.spec.js', ['benefits.index']], ['e2e/specs/show.spec.js', ['benefits.show']]] } };
-  assert.deepEqual(specsForUrl(map, 'http://127.0.0.1:8000/benefits/12'), ['e2e/specs/show.spec.js']);
-  assert.deepEqual(specsForUrl(map, 'http://127.0.0.1:8000/benefits/'), ['e2e/specs/list.spec.js']);
-  assert.deepEqual(specsForUrl(map, 'http://127.0.0.1:8000/#/b/checkout'), []);
+  const routes = [{ name: 'benefits.index', uri: 'benefits' }, { name: 'benefits.show', uri: '/benefits/{benefit}' }];
+  const specs = [{ file: 'e2e/specs/list.spec.js', routes: ['benefits.index'] }, { file: 'e2e/specs/show.spec.js', routes: ['benefits.show'] }];
+  assert.deepEqual(specsForUrl(specs, routes, 'http://127.0.0.1:8000/benefits/12'), ['e2e/specs/show.spec.js']);
+  assert.deepEqual(specsForUrl(specs, routes, 'http://127.0.0.1:8000/benefits/'), ['e2e/specs/list.spec.js']);
+  assert.deepEqual(specsForUrl(specs, routes, 'http://127.0.0.1:8000/#/b/checkout'), []);
 });
