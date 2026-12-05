@@ -86,6 +86,9 @@ agent-browser open http://localhost:8000/benefits && agent-browser screenshot sh
 Lightpanda gives the accessibility tree without rendering; use the default Chrome engine when
 you need to see the screen. Sessions from AnySSO load with `--state <files.state>`.
 
+Without agent-browser, Playwright's own command line reads the same accessibility tree:
+`npx @playwright/cli open <url>`, then `npx @playwright/cli snapshot`.
+
 ## Watching and controlling a run
 
 `run` checks that the application answers before starting the browser; start it first, in the
