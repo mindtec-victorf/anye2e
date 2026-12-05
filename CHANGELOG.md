@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `draft spec`: writes a spec draft from an AnyFlow flow, one step per arrow and a capture per screen.
 - `export flow`: turns the captures of passed tests into AnyFlow flows, one screen per capture and
   the steps between two captures as the arrow, with a `build.sh` of AnyFlow commands.
 - `requirement add`: adds a requirement to `e2e/requirements.yaml`, keeping its comments, and lists

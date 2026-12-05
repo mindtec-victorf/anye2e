@@ -78,6 +78,11 @@ the steps between two captures the arrow. It writes `.anye2e/runs/<id>/flow/<sce
 page per capture and `build.sh`; run it with `AF` set to the AnyFlow CLI to build
 `flows/<scenario>`, then open it on the AnyFeedback canvas.
 
+The other way round, an approved flow becomes a spec draft:
+`npx anye2e draft spec --flow flows/<name> --url <start path> --out e2e/specs/<name>.spec.js`. It
+follows the first arrow out of each screen, clicks each arrow's selector and captures each screen;
+an arrow without a selector throws until you write that step. Add the assertions and the stamp.
+
 ## Exploring
 
 Use `agent-browser` to read the screen cheaply before writing a spec:

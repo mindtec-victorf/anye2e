@@ -15,6 +15,7 @@ const COMMANDS = {
   status: () => require('./commands/status'),
   stop: () => require('./commands/stop'),
   requirement: () => require('./commands/requirement'),
+  draft: () => require('./commands/draft'),
 };
 
 /** Prints the list of commands. */
