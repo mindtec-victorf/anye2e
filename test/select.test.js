@@ -32,6 +32,20 @@ test('policy all selects everything', () => {
   assert.equal(s.specs.length, 3);
 });
 
+test('a changed file that impact.ignore matches selects no spec of its own, even when it is unmapped', () => {
+  const config = { ...CONFIG, impact: { ...CONFIG.impact, ignore: ['**/*.test.php'] } };
+  assert.deepEqual(sel(['app/Unit.test.php'], { config }).specs, ['e2e/specs/c.spec.ts']);
+  assert.deepEqual(sel(['app/Unit.test.php', 'app/B.php'], { config }).specs, ['e2e/specs/b.spec.ts', 'e2e/specs/c.spec.ts']);
+});
+
+test('impact.always adds its specs to every affected run with a change left after impact.ignore', () => {
+  const config = { ...CONFIG, impact: { ...CONFIG.impact, ignore: ['**/*.test.php'], always: ['e2e/specs/a.spec.ts'] } };
+  const s = sel(['app/B.php'], { config });
+  assert.deepEqual(s.specs, ['e2e/specs/a.spec.ts', 'e2e/specs/b.spec.ts', 'e2e/specs/c.spec.ts']);
+  assert.deepEqual(s.reasons['e2e/specs/a.spec.ts'], ['always']);
+  assert.deepEqual(sel(['app/Unit.test.php'], { config }).specs, ['e2e/specs/c.spec.ts']);
+});
+
 test('missing map selects everything with no-impact-map', () => {
   assert.equal(sel(['app/A.php'], { map: null }).why, 'no-impact-map');
 });
@@ -70,6 +84,14 @@ test('support file under the specs directory selects everything', () => {
   assert.equal(sel(['e2e/specs/support/login.ts']).why, 'spec-support:e2e/specs/support/login.ts');
 });
 
+test('support file the map lists for a spec selects only that spec', () => {
+  const map = { ...MAP, curated: { ...MAP.curated, 'e2e/specs/a.spec.ts': ['e2e/specs/recordings/a.json'] } };
+  const s = sel(['e2e/specs/recordings/a.json'], { map });
+  assert.equal(s.all, false);
+  assert.deepEqual(s.reasons['e2e/specs/a.spec.ts'], ['touches:e2e/specs/recordings/a.json']);
+  assert.ok(!s.specs.includes('e2e/specs/b.spec.ts'));
+});
+
 test('unmapped source file with matching requirement selects tagged specs', () => {
   const s = sel(['app/Other.php'], { requirements: [{ id: 'T1-R1', files: ['app/Other*.php'], status: 'active' }] });
   assert.equal(s.all, false);
@@ -100,6 +122,19 @@ test('cli impact selects the spec touched by a controller change', () => {
   const out = JSON.parse(res.stdout);
   assert.deepEqual(out.selection.specs, ['e2e/specs/benefits.spec.ts']);
   assert.equal(out.policy, 'affected');
+});
+
+test('cli impact adds the curated part impact.curated prints, and runs everything when it fails', () => {
+  const curated = (cmd) => `export default { baseURL: 'http://localhost:8000', adapter: { routes: 'node routes.js' }, impact: { global: ['composer.lock'], curated: ${JSON.stringify(cmd)} } };\n`;
+  const { dir, commit } = project({ 'curated.js': `process.stdout.write(${JSON.stringify(JSON.stringify({ 'e2e/specs/reports.spec.ts': ['app/Support/New.php'] }))});\n` });
+  assert.equal(spawnSync(process.execPath, [BIN, 'map'], { cwd: dir }).status, 0);
+  commit('map');
+  fs.writeFileSync(path.join(dir, 'app/Support/New.php'), "<?php\n\nnamespace App\\Support;\n\nclass NewOne\n{\n}\n");
+  const impact = () => JSON.parse(spawnSync(process.execPath, [BIN, 'impact', '--base', 'base', '--json'], { cwd: dir, encoding: 'utf8' }).stdout);
+  fs.writeFileSync(path.join(dir, 'anye2e.config.mjs'), curated('node curated.js'));
+  assert.deepEqual(impact().selection.specs, ['e2e/specs/reports.spec.ts']);
+  fs.writeFileSync(path.join(dir, 'anye2e.config.mjs'), curated('node -e "process.exit(1)"'));
+  assert.equal(impact().selection.why, 'curated-map-unavailable');
 });
 
 test('cli impact without a map selects everything', () => {

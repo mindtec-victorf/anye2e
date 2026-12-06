@@ -10,6 +10,18 @@
   for `auth.provider: 'app'`) and accepts `422` from the factory for the probe model.
 - `run` works in projects with `"type": "module"`: the generated Playwright config is a `.cjs` file.
 - `run` writes the report even when Playwright stops before running any test.
+- `playwrightConfig`: `run` runs the project's own Playwright config (its projects, setup and `use`)
+  with the AnyE2E reporter added, instead of the generated one.
+- `impact.curated`: a command that prints the curated part of the map for the current code; every
+  affected run adds it to the stored map, so files new in a change select their specs. A failing
+  command runs every spec.
+- `impact.always`: globs of specs that run in every affected run with a change left after
+  `impact.ignore`, the few specs that prove the core flows.
+- `run` passes the arguments after `--` to Playwright Test unchanged, such as
+  `-- --project=web --pass-with-no-tests`.
+- `impact.ignore`: globs of changed files that select no spec, such as unit tests and generated files.
+- A support file in the specs folder that the impact map lists for some specs selects only those
+  specs, not every spec.
 
 - Install from GitHub: `npm i -D github:mindtec-victorf/anye2e#semver:^1.1` and, for the Laravel
   adapter, a Composer `git` repository; `preflight` prints the working Composer command.

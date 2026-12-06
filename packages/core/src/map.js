@@ -5,6 +5,7 @@ const path = require('path');
 const { dependencyClosure } = require('./imports');
 const { discoverSpecs } = require('./specs');
 const { loadRouteTable } = require('./routes');
+const { DependencyError } = require('./errors');
 
 const SCHEMA = 'anye2e.map/1';
 
@@ -108,4 +109,15 @@ async function refreshMap(config) {
   return current;
 }
 
-module.exports = { SCHEMA, readMapAt, mergeMaps, buildMap, computeInputs, serializeMap, readMap, currentMap, checkMap, refreshMap, unresolvedRoutes };
+/** Runs `impact.curated`, the project's command that prints the curated part of the map for the code as it is now (a JSON object from each spec to the files whose change selects it), and returns that object. */
+function readCurated(config) {
+  const cmd = config.impact.curated;
+  const res = require('child_process').spawnSync(cmd, { cwd: config.cwd, shell: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (res.status !== 0) throw new DependencyError(`curated map command failed (${cmd}): ${(res.stderr || res.stdout || '').trim().split('\n').pop()}`);
+  let curated;
+  try { curated = JSON.parse(res.stdout); } catch (_) { throw new DependencyError(`curated map command did not print JSON (${cmd})`); }
+  if (!curated || typeof curated !== 'object' || Array.isArray(curated) || !Object.values(curated).every(Array.isArray)) throw new DependencyError(`curated map must be a JSON object of file lists (${cmd})`);
+  return curated;
+}
+
+module.exports = { SCHEMA, readMapAt, readCurated, mergeMaps, buildMap, computeInputs, serializeMap, readMap, currentMap, checkMap, refreshMap, unresolvedRoutes };

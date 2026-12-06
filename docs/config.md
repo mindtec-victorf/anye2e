@@ -11,6 +11,9 @@
 | `events` | `{ 'pr:master': 'all', pr, push, manual: 'affected' }` | Policy per event; `<event>:<branch>` wins over `<event>`. |
 | `impact.sources` | `['app','src','resources','lib']` | Directories followed by the impact map. |
 | `impact.global` | `[]` | Globs whose change runs everything. |
+| `impact.curated` | `null` | Command that prints the curated part of the map for the current code: a JSON object from each spec to the files whose change selects it. It joins the stored map on every affected run. |
+| `impact.ignore` | `[]` | Globs of changed files that select no spec, such as unit tests and generated files. |
+| `impact.always` | `[]` | Globs of specs that run in every affected run with a change left after `impact.ignore`: the few specs that prove the core flows. |
 | `impact.unmapped` | `'tagged-then-all'` | Changed source file outside the map: `tagged-then-all`, `all` or `none`. |
 | `adapter.routes` | `null` | Command printing the route table; Laravel's `php artisan route:list --json` is read natively. |
 | `adapter.token` | `null` | Token for test routes; usually `process.env.ANYE2E_TOKEN`. |
@@ -32,6 +35,7 @@
 | `status.reportUrl` | `null` | Link template with `{run}` and `{sha}`. |
 | `insecure` | `false` | Accept invalid TLS certificates. |
 | `playwright` | `{}` | JSON values merged into the generated Playwright config; assertions time out after 2 s unless `playwright.expect.timeout` says otherwise. |
+| `playwrightConfig` | `null` | Path of the project's own Playwright config. When set, `run` uses it as is (projects, setup, `use`, the app it starts) instead of a generated one, adds the AnyE2E, JUnit and line reporters and the run's artifacts folder, and skips the reachability check, since the config starts the app. Profile sessions are not prepared. |
 | `environments` | `{}` | Named overrides selected with `--env <name>`. |
 
 ## Commands
@@ -39,7 +43,7 @@
 | Command | Does |
 |---|---|
 | `npx anye2e init [--run-on local\|ci] [--hook]` | Scaffold config, example spec, requirements, workflow or hook. |
-| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network] [--events] [--json]` | Select, run and report; `--events` streams the event log, `--json` ends with the run result. |
+| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network] [--events] [--json] [-- <playwright args>]` | Select, run and report; `--events` streams the event log, `--json` ends with the run result, and the arguments after `--` go to Playwright Test. |
 | `npx anye2e preflight [--json] [--dismiss id] [--hours n]` | List missing pieces (adapter) with the install command; `--dismiss` silences one for 8 hours. |
 | `npx anye2e impact [--json]` | Show the selection and its reasons. |
 | `npx anye2e status [--run id] [--json]` | State of the latest run from its event log. |

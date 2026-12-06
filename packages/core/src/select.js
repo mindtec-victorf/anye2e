@@ -16,16 +16,17 @@ function everything(specs, why) {
   return { all: true, specs: specs.map((s) => s.file), reasons: Object.fromEntries(specs.map((s) => [s.file, [why]])), why };
 }
 
-/** Selects the specs a set of changed files affects, explaining each choice and resolving doubt toward running more. */
+/** Selects the specs a set of changed files affects, explaining each choice and resolving doubt toward running more. A changed file inside the specs folder that is not a spec runs every spec, unless the impact map lists it for some specs (a spec's recording, say): then it runs those. A changed file that matches `impact.ignore` (unit tests, generated files) selects no spec of its own; dynamic specs still run, as they do for every affected run. When any changed file is left after `impact.ignore`, the specs matching `impact.always` run too. */
 function selectSpecs({ policy, changes, map, specs, config, requirements = [] }) {
   if (policy === 'all') return everything(specs, 'policy');
   if (!changes.ok) return everything(specs, changes.reason);
   if (!map) return everything(specs, 'no-impact-map');
-  const files = changes.files;
+  const files = changes.files.filter((f) => !matchesAny(f, config.impact.ignore));
   const global = files.find((f) => matchesAny(f, config.impact.global));
   if (global) return everything(specs, `global-file:${global}`);
   const specFiles = new Set(specs.map((s) => s.file));
-  const support = files.find((f) => inside(f, [config.specs]) && !specFiles.has(f));
+  const reached = new Set([...Object.values(map.generated || {}), ...Object.values(map.curated || {})].flat());
+  const support = files.find((f) => inside(f, [config.specs]) && !specFiles.has(f) && !reached.has(f));
   if (support) return everything(specs, `spec-support:${support}`);
 
   const reasons = {};
@@ -36,6 +37,7 @@ function selectSpecs({ policy, changes, map, specs, config, requirements = [] })
     if (files.includes(s.file)) add(s.file, 'spec-changed');
     for (const f of files) if (reach.has(f)) { add(s.file, `touches:${f}`); mapped.add(f); }
     if (s.dynamic) add(s.file, 'dynamic-visit');
+    if (files.length && matchesAny(s.file, config.impact.always)) add(s.file, 'always');
   }
   const unmapped = files.filter((f) => !mapped.has(f) && !specFiles.has(f) && inside(f, config.impact.sources));
   for (const f of unmapped) {
@@ -63,6 +65,7 @@ function explain(selection, event) {
     affected: 'specs reaching the changed files',
     'nothing-affected': 'no spec reaches the changed files',
     'route-table-unavailable': 'the route table is unavailable',
+    'curated-map-unavailable': 'the impact.curated command failed',
   };
   return reasons[kind] || selection.why;
 }
