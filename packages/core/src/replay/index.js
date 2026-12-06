@@ -25,11 +25,11 @@ function fakeResponse(url, status, body, contentType = 'application/json') {
   };
 }
 
-/** Builds record-and-replay fixtures over Playwright Test: with `record`, every API request of a context (and of `request`) goes to the server and is saved, scrubbed of tokens and personal data, to `<dir>/<spec path from root>.json`, only against a throwaway `baseURL`; without it, the requests are answered from that file in recording order (`take`), with the recorded delay and the clock set to the recording time, and what the recording lacks fails the test. `isApi(url)` chooses the requests to record; the other hooks adapt keys, answers and checks to the project's API and default to one entry per request keyed by method, path and query (`split`), no special answer (`join`, `answer`), any non-GET request as a write (`isWrite`), any SQL statement but a select as a write (`sqlWrites`), no output check (`check`), nothing kept from the scrub (`keep`) and nothing done to a new context (`onContext`); `sql` runs a statement when recording. Returns `{ test, expect, agora, sorteio, uuid, sql }`. */
+/** Builds record-and-replay fixtures over Playwright Test: with `record` (by default, `ANYE2E_RECORD=1`), every API request of a context (and of `request`) goes to the server and is saved, scrubbed of tokens and personal data, to `<dir>/<spec path from root>.json`, only against a throwaway `baseURL`; without it, the requests are answered from that file in recording order (`take`), with the recorded delay and the clock set to the recording time, and what the recording lacks fails the test. `isApi(url)` chooses the requests to record; the other hooks adapt keys, answers and checks to the project's API and default to one entry per request keyed by method, path and query (`split`), no special answer (`join`, `answer`), any non-GET request as a write (`isWrite`), any SQL statement but a select as a write (`sqlWrites`), no output check (`check`), nothing kept from the scrub (`keep`) and nothing done to a new context (`onContext`); `sql` runs a statement when recording. Returns `{ test, expect, agora, sorteio, uuid, sql }`. */
 function replayFixtures(options) {
   const { test: base, expect } = require('@playwright/test');
   const o = { ...DEFAULTS, ...options };
-  const record = Boolean(o.record);
+  const record = Boolean(o.record ?? process.env.ANYE2E_RECORD === '1');
   if (record) assertRecordable(o.baseURL);
   const files = new Map();
   const attached = new WeakSet();

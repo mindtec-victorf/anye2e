@@ -3,7 +3,9 @@
 ## Unreleased
 
 - `recordings stale`: lists the recordings a change made old (the specs the impact selection picks that have a
-  recording the change does not bring), with why, and exits 1 when there is one.
+  recording the change does not bring), with why, and exits 1 when there is one. `recordings record
+  [<spec>...]` records those specs again (by default the stale ones) and replays them once;
+  `anye2e/replay` records when `ANYE2E_RECORD=1`.
 - `anye2e/replay`: record-and-replay fixtures for Playwright Test. Recording saves each API answer,
   scrubbed of tokens, e-mails, CPF, CNPJ and phones, and runs only against a throwaway host
   (localhost, `*.test`, `*.localhost`); replay answers from the recording in its order, with SQL
