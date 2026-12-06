@@ -45,7 +45,7 @@ underneath, and measures every request while it runs.
 ## Install
 
 ```bash
-npm i -D github:mindtec-victorf/anye2e#semver:^1.1 @playwright/test
+npm i -D github:mindtec-victorf/anye2e#semver:^1.2 @playwright/test
 npx playwright install chromium
 npx anye2e init
 ```
