@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 - `recordings stale`: lists the recordings a change made old (the specs the impact selection picks that have a
   recording the change does not bring), with why, and exits 1 when there is one. `recordings record
