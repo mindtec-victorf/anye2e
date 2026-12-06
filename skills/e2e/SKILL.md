@@ -12,7 +12,7 @@ to `.anye2e/`. You write and maintain specs; you never reimplement what the CLI 
 ## Setup
 
 ```bash
-npm i -D github:mindtec-victorf/anye2e#semver:^1.1 @playwright/test
+npm i -D github:mindtec-victorf/anye2e#semver:^1.2 @playwright/test
 npx playwright install chromium
 npx anye2e init            # config, example spec, requirements, .gitignore
 npx anye2e map             # first impact map (doctor warns until it exists)
