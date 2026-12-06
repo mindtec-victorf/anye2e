@@ -134,15 +134,8 @@ marks it. A flaky test is a finding: fix the wait or report the bug, never add a
 Projects with their own Playwright fixtures call `throttleCpu(context)` from `anye2e` once per
 context for `--cpu` to reach their pages.
 
-## Record and replay
-
-A suite that needs a heavy system (database, queues, containers) can record it once and replay it
-on every run: `const { test, expect, agora, sorteio, uuid, sql } = replayFixtures({ record, baseURL,
-dir, root, isApi })` from `anye2e/replay`. Recording runs only against a throwaway host (localhost,
-`*.test`, `*.localhost`) and saves each answer with tokens, e-mails, CPF, CNPJ and phones replaced
-by fixed placeholders; review the recording before committing it anyway. Use `agora()`, `sorteio()`
-and `uuid()` instead of `Date.now()`, `Math.random()` and random ids, and `sql()` for direct
-queries, so recording and replay see the same values. Record again when the API changes.
+A suite that needs a heavy system can record it once and replay it on every run: see
+[record and replay](references/record-and-replay.md).
 
 ## Running before master
 
