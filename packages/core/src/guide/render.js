@@ -143,4 +143,26 @@ function anyguideSteps(sc) {
   };
 }
 
-module.exports = { guideHtml, anyguideSteps, loadVoice, stepText, cleanTitle, slug };
+/** Turns a scenario into a flow: each capture is a screen (`s1`, `s2`...) with its label and image path, and the steps between two captures are the arrow from the first to the second, labelled with their sentences and leaving from the CSS selector of the last step that has one. Steps before the first capture and after the last are left out. */
+function flowOf(sc, voice) {
+  const caps = [...(sc.test.captures || [])];
+  const screens = [];
+  const edges = [];
+  let pending = [];
+  for (const s of sc.test.steps) {
+    if (s.action === 'capture') {
+      const c = caps.shift();
+      if (!c) continue;
+      const id = `s${screens.length + 1}`;
+      if (screens.length && pending.length) {
+        const css = pending.filter((p) => p.css).map((p) => p.css).pop();
+        edges.push({ from: screens.at(-1).id, to: id, label: pending.map((p) => stepText(p, voice).replace(/\*\*/g, '')).join('; '), ...(css ? { selector: css } : {}) });
+      }
+      screens.push({ id, label: c.label, path: c.path });
+      pending = [];
+    } else if (ACTIONS.includes(s.action)) pending.push(s);
+  }
+  return { id: sc.id, title: sc.title, screens, edges };
+}
+
+module.exports = { guideHtml, anyguideSteps, flowOf, scenarios, loadVoice, stepText, cleanTitle, slug };

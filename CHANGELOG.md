@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- `recordings stale`: lists the recordings a change made old (the specs the impact selection picks that have a
+  recording the change does not bring), with why, and exits 1 when there is one. `recordings record
+  [<spec>...]` records those specs again (by default the stale ones) and replays them once;
+  `anye2e/replay` records when `ANYE2E_RECORD=1`.
+- `anye2e/replay`: record-and-replay fixtures for Playwright Test. Recording saves each API answer,
+  scrubbed of tokens, e-mails, CPF, CNPJ and phones, and runs only against a throwaway host
+  (localhost, `*.test`, `*.localhost`); replay answers from the recording in its order, with SQL
+  write positions so a read never sees a save the replay has not made. Hooks adapt keys, answers
+  and checks to the project's API.
+- `draft spec`: writes a spec draft from an AnyFlow flow, one step per arrow and a capture per screen.
+- `export flow`: turns the captures of passed tests into AnyFlow flows, one screen per capture and
+  the steps between two captures as the arrow, with a `build.sh` of AnyFlow commands.
+- `requirement add`: adds a requirement to `e2e/requirements.yaml`, keeping its comments, and lists
+  the specs that visit the screen of `--url`, so a comment left on a screen reaches the right spec.
+- `preflight` no longer asks for an adapter outside Laravel when `playwrightConfig` is set: the
+  project's own config starts and seeds the app.
+- `blur`: the project adds CSS selectors, text patterns and table columns to hide in captures and
+  failure screenshots, such as account numbers and balances.
+- Failure screenshots in `basic` and `medium` modes are taken blurred by AnyE2E instead of by
+  Playwright. `full` mode, for investigation, keeps everything unblurred: never share its output.
+- `run --repeat n`: runs each test n times; `results.json` keeps every outcome in `attempts`, marks
+  `flaky` the tests whose outcomes mix passed and failed, and the run lists them. A repetition that
+  failed fails the test; a retry keeps its last outcome.
+- `run --cpu n`: slows the CPU of every Chromium page n times through the DevTools Protocol, to show
+  the tests that pass only on a fast machine. `throttleCpu(context)` does the same in projects with
+  their own fixtures.
+
 - `anye2e/fastify`: a Fastify plugin that serves `POST /_anye2e/factory` from factories the
   application registers.
 - `data.create` sends the credentials of the test's profile to the factory: the bearer token of an

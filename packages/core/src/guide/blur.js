@@ -1,14 +1,16 @@
 'use strict';
 
-/** Runs in the page: blurs elements that carry personal data, the given selectors and the signed-in user, except values the test typed; returns how many. */
-function inPageBlur({ mask = [], typed = [] }) {
+/** Runs in the page: blurs elements that carry personal data, the given selectors and the signed-in user, except values the test typed; `patterns` (regular expression sources) add text to hide and `columns` add table headers whose cells are hidden; returns how many. */
+function inPageBlur({ mask = [], typed = [], patterns = [], columns = [] }) {
   const users = ['[data-user]', '[class*=user-name]', '[class*=username]', '[class*=userName]', 'header [class*=user]', '[aria-label*="account" i]'];
-  const nameHeader = '^(full ?name|name|nome|client|cliente|customer|user|usu[aá]rio|person|pessoa|contact|contato|associad[oa])$';
+  const extra = columns.map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const nameHeader = `^(full ?name|name|nome|client|cliente|customer|user|usu[aá]rio|person|pessoa|contact|contato|associad[oa]${extra.map((c) => `|${c}`).join('')})$`;
   const PATTERNS = [
     /[\w.+-]+@[\w-]+\.[\w.-]+/,
     /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/,
     /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/,
     /(?:\+\d{1,3}[\s-]?)?\(?\d{2}\)?[\s-]?9?\d{4}[\s-]?\d{4}\b/,
+    ...patterns.map((p) => new RegExp(p)),
   ];
   const luhn = (digits) => {
     let sum = 0;

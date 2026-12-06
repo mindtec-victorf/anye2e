@@ -92,7 +92,30 @@ function credentialsOf(session, baseURL) {
   return cookies.length ? { cookie: cookies.map((c) => `${c.name}=${c.value}`).join('; ') } : {};
 }
 
+/** Slows the CPU of every page of a browser context `rate` times, through the Chrome DevTools Protocol (`Emulation.setCPUThrottlingRate`), including pages opened later. The rate defaults to the run's `--cpu`. Does nothing for a rate of 1 or less, or outside Chromium. Projects with their own fixtures call it once per context. */
+async function throttleCpu(context, rate = runtimeContext().cpu || 1) {
+  const browser = context.browser();
+  if (!(rate > 1) || !browser || browser.browserType().name() !== 'chromium') return;
+  const apply = async (page) => (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate });
+  context.on('page', (page) => void apply(page).catch(() => {}));
+  await Promise.all(context.pages().map(apply));
+}
+
 const test = base.test.extend({
+  cpu: [async ({ context }, use) => {
+    await throttleCpu(context);
+    await use();
+  }, { auto: true }],
+
+  failureShot: [async ({ page }, use, testInfo) => {
+    await use();
+    if (testInfo.status === testInfo.expectedStatus || page.isClosed() || runtimeContext().mode === 'full') return;
+    const { selectors: mask = [], patterns = [], columns = [] } = runtimeContext().blur || {};
+    const file = testInfo.outputPath('failure.png');
+    await page.evaluate(inPageBlur, { typed: [], mask, patterns, columns }).catch(() => 0);
+    await page.screenshot({ path: file, fullPage: true }).then(() => testInfo.attach('screenshot', { path: file, contentType: 'image/png' }), () => {});
+  }, { auto: true }],
+
   profile: [null, { option: true }],
 
   storageState: async ({ profile }, use, testInfo) => {
@@ -181,7 +204,8 @@ const test = base.test.extend({
         if (runtimeContext().mode === 'basic') return;
         const file = testInfo.outputPath(`${String(testInfo.attachments.length).padStart(2, '0')}-${label.replace(/[^\w-]+/g, '-')}.png`);
         const typed = (guideSteps || []).filter((s) => s.value && !String(s.value).startsWith('env:')).map((s) => s.value);
-        await page.evaluate(inPageBlur, { typed });
+        const { selectors: mask = [], patterns = [], columns = [] } = runtimeContext().blur || {};
+        await page.evaluate(inPageBlur, { typed, mask, patterns, columns });
         await page.screenshot({ path: file, fullPage: true });
         await page.evaluate(inPageUnblur);
         await testInfo.attach(`capture:${label}`, { path: file, contentType: 'image/png' });
@@ -228,4 +252,4 @@ const test = base.test.extend({
   }, { auto: true }],
 });
 
-module.exports = { test, expect: base.expect, fillUri, parseServerTiming, newStamp };
+module.exports = { test, expect: base.expect, fillUri, parseServerTiming, newStamp, throttleCpu };

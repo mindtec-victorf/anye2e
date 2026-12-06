@@ -53,6 +53,19 @@ test('blur hides personal data and keeps what the test typed', async () => {
   }
 });
 
+test('blur adds the project patterns, columns and selectors', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<p id="acct">Conta 12345-6</p><p id="free">Saldo</p><b class="secret">x</b><table><thead><tr><th>Saldo</th><th>Tipo</th></tr></thead><tbody><tr><td id="bal">R$ 10,00</td><td id="kind">corrente</td></tr></tbody></table>');
+    await page.evaluate(inPageBlur, { typed: [], mask: ['.secret'], patterns: ['\\b\\d{5}-\\d\\b'], columns: ['saldo'] });
+    const f = (sel) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).filter, sel);
+    assert.deepEqual([await f('#acct'), await f('.secret'), await f('#bal'), await f('#free'), await f('#kind')], ['blur(6px)', 'blur(6px)', 'blur(6px)', 'none', 'none']);
+  } finally {
+    await browser.close();
+  }
+});
+
 const SPEC = `import { test, expect } from 'anye2e';
 
 test('creates a benefit @T9-R1', async ({ visit, page, step, stamp }) => {
@@ -131,6 +144,20 @@ test('a theme is embedded whole: tokens, fonts and logo', () => {
   assert.match(html, /--ug-accent: #123456/);
   assert.match(html, /url\("data:font\/woff2;base64,Zm9udA=="\)/);
   assert.match(html, /<img src="data:image\/svg\+xml;base64,/);
+});
+
+test('export flow writes a page per capture and the AnyFlow commands that join them', () => {
+  const p = project();
+  const r = p.cli('export', 'flow', '--json');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const out = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.equal(out.schema, 'anye2e.flow/1');
+  const flow = out.flows.find((f) => f.id === 'creates-a-benefit');
+  assert.ok(flow && flow.screens >= 2, JSON.stringify(out.flows));
+  const build = fs.readFileSync(path.join(p.dir, flow.dir, 'build.sh'), 'utf8');
+  assert.match(build, /\$AF init --flow 'flows\/creates-a-benefit'/);
+  assert.match(build, /\$AF add-edge --flow 'flows\/creates-a-benefit' --from s1 --to s2 --label '.*Save/);
+  assert.match(fs.readFileSync(path.join(p.dir, flow.dir, 's1.html'), 'utf8'), /<img src="data:image\/png;base64,/);
 });
 
 test('export guide without a recorded run says so', () => {

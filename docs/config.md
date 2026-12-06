@@ -30,6 +30,8 @@
 | `requirements.unitReports` | `[]` | Globs of unit JUnit reports. |
 | `requirements.gate` | `null` | `'every-requirement-has-passing-e2e'` fails full runs with uncovered requirements. |
 | `network.replay` | `null` | Directory of recorded HAR files replayed instead of a live API. |
+| `recordings.dir` | `null` | Directory of the specs' recordings (`anye2e/replay`), one `<spec path without .spec.ext>.json` per spec; `anye2e recordings stale` reads it. |
+| `blur` | `{ selectors: [], patterns: [], columns: [] }` | What captures and failure screenshots hide besides the built-in personal data: CSS selectors, regular expression sources for text (account numbers, balances) and table headers whose cells are hidden. |
 | `status.context` | `'anye2e/full'` | Commit status name. |
 | `status.publish` | `'auto'` | `'auto'` or `'off'`. |
 | `status.reportUrl` | `null` | Link template with `{run}` and `{sha}`. |
@@ -43,11 +45,14 @@
 | Command | Does |
 |---|---|
 | `npx anye2e init [--run-on local\|ci] [--hook]` | Scaffold config, example spec, requirements, workflow or hook. |
-| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network] [--events] [--json] [-- <playwright args>]` | Select, run and report; `--events` streams the event log, `--json` ends with the run result, and the arguments after `--` go to Playwright Test. |
+| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network] [--repeat n] [--cpu n] [--events] [--json] [-- <playwright args>]` | Select, run and report; `--events` streams the event log, `--json` ends with the run result, and the arguments after `--` go to Playwright Test. `--repeat n` runs each test n times and lists as flaky the tests whose outcomes mix passed and failed; `--cpu n` slows the CPU of every Chromium page n times (projects with their own fixtures call `throttleCpu(context)`). |
 | `npx anye2e preflight [--json] [--dismiss id] [--hours n]` | List missing pieces (adapter) with the install command; `--dismiss` silences one for 8 hours. |
 | `npx anye2e impact [--json]` | Show the selection and its reasons. |
 | `npx anye2e status [--run id] [--json]` | State of the latest run from its event log. |
 | `npx anye2e stop [--run id]` | Stop a running run. |
+| `npx anye2e requirement add --id <ref>-<rule> --title T [--url U] [--link L] [--json]` | Add a requirement, such as a comment left on a screen, and list the specs that visit the route of `--url`. |
+| `npx anye2e export flow [--run id] [--out dir] [--json]` | Turn the captures of passed tests into AnyFlow flows and the `build.sh` that builds them. |
+| `npx anye2e draft spec --flow <folder> --url <start path> [--out file]` | Write a spec draft from an AnyFlow flow. |
 | `npx anye2e map [--check]` | Write or check `anye2e.map.json`. |
 | `npx anye2e verify [--sha HEAD]` | Check the `anye2e/full` status of a commit. |
 | `npx anye2e report [--run id]` | Regenerate the HTML report. |

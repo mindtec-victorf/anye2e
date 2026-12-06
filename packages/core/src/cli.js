@@ -14,6 +14,9 @@ const COMMANDS = {
   verify: () => require('./commands/verify'),
   status: () => require('./commands/status'),
   stop: () => require('./commands/stop'),
+  requirement: () => require('./commands/requirement'),
+  draft: () => require('./commands/draft'),
+  recordings: () => require('./commands/recordings'),
 };
 
 /** Prints the list of commands. */

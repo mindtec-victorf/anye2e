@@ -53,6 +53,18 @@ function unresolvedRoutes(specs, routes) {
   return out;
 }
 
+/** Lists the files of the specs that visit a route of the route table whose uri matches the path of `url`, a `{param}` segment matching any one segment; empty when none matches. */
+function specsForUrl(specs, routes, url) {
+  const parts = (p) => String(p).replace(/^\/+|\/+$/g, '').split('/');
+  const got = parts(new URL(url).pathname);
+  const matches = (uri) => {
+    const want = parts(uri);
+    return want.length === got.length && want.every((w, i) => /^\{[^}]+\}$/.test(w) || w === got[i]);
+  };
+  const names = new Set(routes.filter((r) => r.name && matches(r.uri)).map((r) => r.name));
+  return specs.filter((s) => s.routes.some((r) => names.has(r))).map((s) => s.file);
+}
+
 /** Serializes a map with sorted keys and lists so it only changes when its content changes. */
 function serializeMap(map) {
   const ordered = { schema: map.schema, inputs: map.inputs, generated: canonicalRecord(map.generated), curated: canonicalRecord(map.curated) };
@@ -120,4 +132,4 @@ function readCurated(config) {
   return curated;
 }
 
-module.exports = { SCHEMA, readMapAt, readCurated, mergeMaps, buildMap, computeInputs, serializeMap, readMap, currentMap, checkMap, refreshMap, unresolvedRoutes };
+module.exports = { SCHEMA, readMapAt, readCurated, mergeMaps, buildMap, computeInputs, serializeMap, readMap, currentMap, checkMap, refreshMap, unresolvedRoutes, specsForUrl };

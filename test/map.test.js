@@ -8,7 +8,7 @@ const { project } = require('./support/project');
 const { loadConfig } = require('../packages/core/src/config');
 const { loadRouteTable } = require('../packages/core/src/routes');
 const { discoverSpecs } = require('../packages/core/src/specs');
-const { buildMap, computeInputs, serializeMap, checkMap, refreshMap, unresolvedRoutes } = require('../packages/core/src/map');
+const { buildMap, computeInputs, serializeMap, checkMap, refreshMap, unresolvedRoutes, specsForUrl } = require('../packages/core/src/map');
 const { DependencyError } = require('../packages/core/src/errors');
 
 const BIN = path.join(__dirname, '../packages/core/bin/anye2e.js');
@@ -128,4 +128,12 @@ test('route table reads the native laravel route:list format', async () => {
     { name: 'reports.index', uri: '/reports', methods: ['GET'], file: 'app/Http/Controllers/ReportController.php' },
     { name: null, uri: '/', methods: ['GET'], file: null },
   ]);
+});
+
+test('specsForUrl finds the specs that visit the route of an address, parameters included', () => {
+  const routes = [{ name: 'benefits.index', uri: 'benefits' }, { name: 'benefits.show', uri: '/benefits/{benefit}' }];
+  const specs = [{ file: 'e2e/specs/list.spec.js', routes: ['benefits.index'] }, { file: 'e2e/specs/show.spec.js', routes: ['benefits.show'] }];
+  assert.deepEqual(specsForUrl(specs, routes, 'http://127.0.0.1:8000/benefits/12'), ['e2e/specs/show.spec.js']);
+  assert.deepEqual(specsForUrl(specs, routes, 'http://127.0.0.1:8000/benefits/'), ['e2e/specs/list.spec.js']);
+  assert.deepEqual(specsForUrl(specs, routes, 'http://127.0.0.1:8000/#/b/checkout'), []);
 });

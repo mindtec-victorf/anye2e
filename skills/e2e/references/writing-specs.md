@@ -53,6 +53,15 @@ test('creates and edits a benefit @T-123-R1 @T-123-R2', async ({ visit, page, st
 });
 ```
 
+## Projects with their own Playwright config
+
+A single-page app without server routes, or one seeded by its own CLI, sets `playwrightConfig` in
+`anye2e.config.mjs` and keeps the setup in its own files: `webServer` or a fixture that starts the
+app on a free port with throwaway data, `projects` for viewports and color schemes, and the
+project's own fixtures (failing on console errors, waiting for the screen to settle). `visit()`,
+`data` and profiles do not apply; set `impact.global` to the source folders, since the impact map
+cannot follow routes. Wait for server state with `expect.poll`, never a sleep.
+
 ## Order of cases
 
 1. Persistence golden path. 2. Validations: each required field empty while the others are

@@ -73,6 +73,16 @@ requirements as the expected result. Write test titles and requirement titles fo
 will follow them. `--voice` changes the sentences and labels (same format as an AnyGuide voice);
 `--theme` reads `theme.css` and `logo.svg|png`. `--json` prints one `anye2e.guide/1` line.
 
+`npx anye2e export flow` turns the same run into AnyFlow flows: each capture becomes a screen and
+the steps between two captures the arrow. It writes `.anye2e/runs/<id>/flow/<scenario>/` with one
+page per capture and `build.sh`; run it with `AF` set to the AnyFlow CLI to build
+`flows/<scenario>`, then open it on the AnyFeedback canvas.
+
+The other way round, an approved flow becomes a spec draft:
+`npx anye2e draft spec --flow flows/<name> --url <start path> --out e2e/specs/<name>.spec.js`. It
+follows the first arrow out of each screen, clicks each arrow's selector and captures each screen;
+an arrow without a selector throws until you write that step. Add the assertions and the stamp.
+
 ## Exploring
 
 Use `agent-browser` to read the screen cheaply before writing a spec:
@@ -85,6 +95,9 @@ agent-browser open http://localhost:8000/benefits && agent-browser screenshot sh
 
 Lightpanda gives the accessibility tree without rendering; use the default Chrome engine when
 you need to see the screen. Sessions from AnySSO load with `--state <files.state>`.
+
+Without agent-browser, Playwright's own command line reads the same accessibility tree:
+`npx @playwright/cli open <url>`, then `npx @playwright/cli snapshot`.
 
 ## Watching and controlling a run
 
@@ -105,6 +118,25 @@ npx anye2e stop                    # ends the latest run; its state becomes "sto
 `--events` streams the event lines to stdout while the run happens. A failure listed by
 `status` can be investigated before the run ends.
 
+## Flaky tests
+
+A test that passes only sometimes hides a real failure. Most come from a fixed wait: write the
+test to wait for a state (a response finished, a row with the stamp visible, a button enabled),
+never for a number of milliseconds.
+
+```bash
+npx anye2e run --repeat 3      # each test 3 times; tests with mixed outcomes are listed as flaky
+npx anye2e run --cpu 6         # Chromium 6 times slower: shows what passes only on a fast machine
+```
+
+`results.json` keeps every outcome of a repeated test in `attempts` and sets `flaky`; the report
+marks it. A flaky test is a finding: fix the wait or report the bug, never add a retry to hide it.
+Projects with their own Playwright fixtures call `throttleCpu(context)` from `anye2e` once per
+context for `--cpu` to reach their pages.
+
+A suite that needs a heavy system can record it once and replay it on every run: see
+[record and replay](references/record-and-replay.md).
+
 ## Running before master
 
 The full suite proves a commit. Run it on a clean tree:
@@ -116,6 +148,10 @@ npx anye2e verify          # exit 0 only when HEAD carries a passing anye2e/full
 
 A new commit needs a new proof. Other events (`pr`, `push`, `manual`) run only the affected
 specs, as configured in `events` of `anye2e.config.mjs`.
+
+In a pull request, compare against its target branch: `npx anye2e run --base origin/<target>`
+runs the specs the pull request affects, and the arguments after `--` go to Playwright Test
+(`-- --project=screens`).
 
 ## Impact map
 
@@ -157,3 +193,6 @@ When `npx anye2e preflight` reports the `adapter` check for a stack with no offi
 - Test routes exist only where the adapter allows them; `doctor --adapter` proves it.
 - Proof is real or absent: no mocked screens, no reused screenshots, no forged sessions.
 - AnySSO configuration and sessions stay outside the repository; AnyE2E uses them in place.
+- Against real data (a client copy or homolog), set `blur` in the config for what the built-in
+  rules miss (account numbers, balances, addresses). Traces and `full` mode output keep
+  everything unblurred: they never leave the machine (no ticket, CI artifact or message).

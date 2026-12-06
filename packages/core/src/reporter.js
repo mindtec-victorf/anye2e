@@ -46,7 +46,7 @@ class AnyE2EReporter {
     return { spec, title: titles.join(' › ') };
   }
 
-  /** Records the outcome, captures and performance data of a finished test. */
+  /** Records the outcome, captures and performance data of a finished test. A test that runs again under the same spec and title (a retry, or a repetition from `--repeat`) keeps one entry: `attempts` lists every outcome in order, `flaky` is true when they mix passed and failed, and the status is the last outcome for a retry and failed for a repetition when any earlier repetition failed. */
   onTestEnd(test, result) {
     const { runDir, cwd } = this.ctx;
     const spec = path.relative(cwd, test.location.file).split(path.sep).join('/');
@@ -76,7 +76,13 @@ class AnyE2EReporter {
       trace: find('trace') ? rel(find('trace').path) : null,
       error: result.error ? String(result.error.message || result.error.value || '').replace(/\u001b\[[0-9;]*m/g, '') : null,
     };
-    if (existing >= 0) this.tests[existing] = entry; else this.tests.push(entry);
+    if (existing >= 0) {
+      const prev = this.tests[existing];
+      entry.attempts = [...(prev.attempts || [prev.status]), entry.status];
+      if (result.retry === 0 && prev.status === 'failed') entry.status = 'failed';
+      entry.flaky = entry.attempts.includes('passed') && entry.attempts.includes('failed');
+      this.tests[existing] = entry;
+    } else this.tests.push(entry);
     this.emit('test_end', { spec: entry.spec, title: entry.title, status: entry.status, durationMs: entry.durationMs, error: entry.error ? entry.error.split('\n')[0] : null });
   }
 

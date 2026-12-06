@@ -15,4 +15,12 @@ function assertHostAllowed(baseURL, hosts) {
   }
 }
 
-module.exports = { assertHostAllowed, hostMatches, GuardError };
+const DISPOSABLE = ['localhost', '127.0.0.1', '[::1]', '*.test', '*.localhost'];
+
+/** Throws unless the base URL points to a throwaway system (localhost, 127.0.0.1, [::1], *.test or *.localhost), the only kind a recording may be made against; the project allowlist cannot widen it. */
+function assertRecordable(baseURL) {
+  const host = new URL(baseURL).hostname.toLowerCase();
+  if (!DISPOSABLE.some((h) => hostMatches(host, h))) throw new GuardError(`recording runs only against a throwaway system (${DISPOSABLE.join(', ')}), not ${host}`);
+}
+
+module.exports = { assertHostAllowed, assertRecordable, hostMatches, GuardError };

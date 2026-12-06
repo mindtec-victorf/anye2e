@@ -64,9 +64,14 @@ test('cli verify prints the run hint on failure', async () => {
 
 test('cli verify without gh exits 3', () => {
   const { dir } = project();
-  const bin = tmpDir();
+  let bin = tmpDir();
   const gitPath = spawnSync('which', ['git'], { encoding: 'utf8' }).stdout.trim();
-  fs.symlinkSync(gitPath, path.join(bin, 'git'));
+  if (process.platform === 'win32') {
+    bin = path.dirname(gitPath);
+    assert.ok(!fs.existsSync(path.join(bin, 'gh.exe')), `${bin} has gh`);
+  } else {
+    fs.symlinkSync(gitPath, path.join(bin, 'git'));
+  }
   const res = spawnSync(process.execPath, [BIN, 'verify'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: bin } });
   assert.equal(res.status, 3);
 });
