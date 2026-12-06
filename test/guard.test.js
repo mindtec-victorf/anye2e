@@ -20,3 +20,9 @@ test('wildcard does not match the bare suffix', () => {
 test('rejects unlisted host', () => {
   assert.throws(() => assertHostAllowed('https://acme.com', HOSTS), (e) => e instanceof GuardError && /acme\.com/.test(e.message));
 });
+
+test('recording accepts only a throwaway host, whatever the allowlist says', () => {
+  const { assertRecordable } = require('../packages/core/src/guard');
+  for (const ok of ['http://localhost:8000', 'http://127.0.0.1:5173/if', 'http://[::1]:3000', 'https://app.test', 'http://cerne.localhost']) assert.doesNotThrow(() => assertRecordable(ok), ok);
+  for (const bad of ['https://homolog-x.sicoobes.coop.br', 'https://staging.example.com', 'http://test.example.com']) assert.throws(() => assertRecordable(bad), /throwaway system/, bad);
+});
