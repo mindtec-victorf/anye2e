@@ -1,6 +1,6 @@
 {
   "name": "anye2e",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Versioned end-to-end suites for any web stack, written and maintained by your agent.",
   "license": "PolyForm-Shield-1.0.0",
   "keywords": ["e2e", "testing", "playwright", "laravel"],

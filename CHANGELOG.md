@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- The README and the e2e skill install `#semver:^1.2`.
+
 ## 1.2.0
 
 - `recordings stale`: lists the recordings a change made old (the specs that reach a changed file outside
