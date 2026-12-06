@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { project } = require('./support/project');
+const { staleRecordings } = require('../packages/core/src/commands/recordings');
 
 const BIN = path.join(__dirname, '../packages/core/bin/anye2e.js');
 const cli = (dir, ...args) => spawnSync(process.execPath, [BIN, ...args], { cwd: dir, encoding: 'utf8' });
@@ -21,11 +22,23 @@ test('recordings stale lists the recorded specs a change reaches, until the chan
   assert.deepEqual(stale(dir), { status: 0, stale: {}, stderr: '' });
 
   fs.appendFileSync(path.join(dir, 'app/Http/Controllers/ReportController.php'), '\n');
-  assert.deepEqual(stale(dir).stale, { 'e2e/specs/reports.spec.ts': ['touches:app/Http/Controllers/ReportController.php'] });
+  assert.deepEqual(stale(dir).stale, { 'e2e/specs/reports.spec.ts': ['app/Http/Controllers/ReportController.php'] });
   assert.equal(stale(dir).status, 1);
 
   fs.writeFileSync(path.join(dir, 'e2e/recordings/reports.json'), '{"again":true}');
   assert.deepEqual(stale(dir), { status: 0, stale: {}, stderr: '' });
+});
+
+test('staleRecordings counts only the touched files outside ignore, and names no spec when every spec runs', () => {
+  const plan = (selection) => ({ changes: { files: ['app/a.php', 'web/A.tsx'] }, selection });
+  const has = () => true;
+  const picked = plan({ all: false, specs: ['e2e/a.spec.ts', 'e2e/b.spec.ts', 'e2e/c.spec.ts'], reasons: {
+    'e2e/a.spec.ts': ['touches:app/a.php', 'touches:web/A.tsx'],
+    'e2e/b.spec.ts': ['touches:web/A.tsx'],
+    'e2e/c.spec.ts': ['always', 'dynamic-visit'],
+  } });
+  assert.deepEqual(staleRecordings(picked, 'e2e', 'rec', has, ['web/**']), { stale: { 'e2e/a.spec.ts': ['app/a.php'] }, unsure: null });
+  assert.deepEqual(staleRecordings(plan({ all: true, specs: ['e2e/a.spec.ts'], reasons: {}, why: 'unmapped:app/x.php' }), 'e2e', 'rec', has), { stale: {}, unsure: 'unmapped:app/x.php' });
 });
 
 test('recordings without a directory or subcommand is a usage error', () => {

@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
-- `recordings stale`: lists the recordings a change made old (the specs the impact selection picks that have a
-  recording the change does not bring), with why, and exits 1 when there is one. `recordings record
+- `recordings stale`: lists the recordings a change made old (the specs that reach a changed file outside
+  `recordings.ignore` and have a recording the change does not bring), with those files, and exits 1 when
+  there is one. A change that runs every spec names none and says why. `recordings record
   [<spec>...]` records those specs again (by default the stale ones) and replays them once;
   `anye2e/replay` records when `ANYE2E_RECORD=1`.
 - `anye2e/replay`: record-and-replay fixtures for Playwright Test. Recording saves each API answer,
