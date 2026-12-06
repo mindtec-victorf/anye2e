@@ -16,7 +16,7 @@ test('the page and the API answer the same with or without the server', async ({
   expect(r.status()).toBe(200);
   const body = await r.json();
   const live = process.env.REPLAY_RECORD === '1';
-  expect(body.authorization).toMatch(live ? /^Bearer abc.def$/ : /^Bearer token-[0-9a-f]{8}$/);
+  expect(body.authorization).toMatch(live ? /^Bearer abc\.def$/ : /^Bearer token-[0-9a-f]{8}$/);
   expect(body['x-mail']).toMatch(live ? /^ana@cliente\.com\.br$/ : /^u[0-9a-f]{8}@example\.test$/);
   expect(uuid()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4/);
 });
