@@ -7,3 +7,6 @@ dir, root, isApi })` from `anye2e/replay`. Recording runs only against a throwaw
 by fixed placeholders; review the recording before committing it anyway. Use `agora()`, `sorteio()`
 and `uuid()` instead of `Date.now()`, `Math.random()` and random ids, and `sql()` for direct
 queries, so recording and replay see the same values. Record again when the API changes.
+
+When a change reaches server code a recording answered, `npx anye2e recordings stale` lists the
+recordings it made old (set `recordings.dir` in the config); record those again in the same change.
