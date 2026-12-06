@@ -14,6 +14,7 @@
     "./reporter": "./packages/core/src/reporter.js",
     "./global-setup": "./packages/core/src/auth.js",
     "./fastify": "./packages/core/src/fastify.js",
+    "./replay": "./packages/core/src/replay/index.js",
     "./package.json": "./package.json"
   },
   "files": [

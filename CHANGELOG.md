@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `anye2e/replay`: record-and-replay fixtures for Playwright Test. Recording saves each API answer,
+  scrubbed of tokens, e-mails, CPF, CNPJ and phones, and runs only against a throwaway host
+  (localhost, `*.test`, `*.localhost`); replay answers from the recording in its order, with SQL
+  write positions so a read never sees a save the replay has not made. Hooks adapt keys, answers
+  and checks to the project's API.
 - `draft spec`: writes a spec draft from an AnyFlow flow, one step per arrow and a capture per screen.
 - `export flow`: turns the captures of passed tests into AnyFlow flows, one screen per capture and
   the steps between two captures as the arrow, with a `build.sh` of AnyFlow commands.
