@@ -23,7 +23,7 @@ const DEFAULTS = Object.freeze({
   perf: { budgets: {}, failOnBudget: false, regressionThreshold: 0.25 },
   adapter: { routes: null, token: null, productionProbe: null },
   network: { replay: null },
-  recordings: { dir: null },
+  recordings: { dir: null, ignore: [] },
   blur: { selectors: [], patterns: [], columns: [] },
   insecure: false,
   playwright: {},

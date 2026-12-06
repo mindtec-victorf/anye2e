@@ -31,6 +31,7 @@
 | `requirements.gate` | `null` | `'every-requirement-has-passing-e2e'` fails full runs with uncovered requirements. |
 | `network.replay` | `null` | Directory of recorded HAR files replayed instead of a live API. |
 | `recordings.dir` | `null` | Directory of the specs' recordings (`anye2e/replay`), one `<spec path without .spec.ext>.json` per spec; `anye2e recordings stale` reads it. |
+| `recordings.ignore` | `[]` | Globs of changed files that never make a recording old, such as screen code when a recording keeps only server answers. |
 | `blur` | `{ selectors: [], patterns: [], columns: [] }` | What captures and failure screenshots hide besides the built-in personal data: CSS selectors, regular expression sources for text (account numbers, balances) and table headers whose cells are hidden. |
 | `status.context` | `'anye2e/full'` | Commit status name. |
 | `status.publish` | `'auto'` | `'auto'` or `'off'`. |
