@@ -21,3 +21,7 @@ composer install && composer test
 A new stack adapter lives in `packages/<stack>/`, follows
 [docs/adapter-contract.md](docs/adapter-contract.md), ships with tests in its own ecosystem,
 and passes `npx anye2e doctor --adapter` against an example application.
+
+## Pull requests
+
+Opening a pull request means you accept the [CLA](CLA.md).

@@ -2,7 +2,7 @@
     "name": "anye2e/laravel",
     "description": "Laravel adapter for AnyE2E: route table, test data and login routes, and Server-Timing.",
     "type": "library",
-    "license": "PolyForm-Shield-1.0.0",
+    "license": "AGPL-3.0-only",
     "authors": [{ "name": "AnyE2E contributors" }],
     "require": {
         "php": "^8.0",

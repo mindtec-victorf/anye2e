@@ -2,6 +2,7 @@
 
 ## 1.3.0
 
+- **License:** changed from PolyForm Shield 1.0.0 to AGPL-3.0, with a commercial license available.
 - Hermetic suites: the core and `anye2e/replay` fixtures close the browser contexts a test leaves open
   (polluters) and annotate them; `results.json` marks `polluter`, `slow` (over half the timeout) and
   `line` per test, and `run` lists flaky, victims, polluters and slow tests.
