@@ -120,19 +120,19 @@ npx anye2e stop                    # ends the latest run; its state becomes "sto
 
 ## Flaky tests
 
-A test that passes only sometimes hides a real failure. Most come from a fixed wait: write the
-test to wait for a state (a response finished, a row with the stamp visible, a button enabled),
-never for a number of milliseconds.
+Hermetic suite: no **async wait**, no **polluter**, no **victim**, no **brittle** (rules in
+[writing specs](references/writing-specs.md)).
 
 ```bash
-npx anye2e run --repeat 3      # each test 3 times; tests with mixed outcomes are listed as flaky
-npx anye2e run --cpu 6         # Chromium 6 times slower: shows what passes only on a fast machine
+npx anye2e run --repeat 3      # rerun-based flaky detection
+npx anye2e run --cpu 6         # stress: passes only on a fast machine
+npx anye2e run --isolation     # failed tests rerun alone: victims (order-dependent)
+npx anye2e run --linux         # the gate's OS and resources (Docker, playwrightConfig)
 ```
 
-`results.json` keeps every outcome of a repeated test in `attempts` and sets `flaky`; the report
-marks it. A flaky test is a finding: fix the wait or report the bug, never add a retry to hide it.
-Projects with their own Playwright fixtures call `throttleCpu(context)` from `anye2e` once per
-context for `--cpu` to reach their pages.
+Every run lists flaky, victims, polluters (contexts left open; AnyE2E closes them) and slow tests
+(over half the timeout); `budget.minutes` caps the run. A flaky test is a finding: fix it, never
+retry. Own Playwright fixtures call `throttleCpu(context)` once per context for `--cpu`.
 
 A suite that needs a heavy system can record it once and replay it on every run: see
 [record and replay](references/record-and-replay.md).

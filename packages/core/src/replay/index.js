@@ -4,6 +4,12 @@ const path = require('path');
 const { canonical, take } = require('./match');
 const { scrub } = require('./scrub');
 const { assertRecordable } = require('../guard');
+const { hermeticFixtures } = require('../hermetic');
+
+/** The key of the test or hook in `info` across operating systems: its title path joined by ` › `, with `/` for every `\`. */
+function ownerOf(info) {
+  return info.titlePath.join(' › ').replaceAll('\\', '/');
+}
 
 const DEFAULTS = {
   split: (method, url, post, text, meta) => [{ k: `${method} ${url.pathname}${url.search}`, i: post, ...meta, b: text }],
@@ -53,7 +59,7 @@ function replayFixtures(options) {
 
   /** The recording index of the context the current test opens now: the k-th context a test opens is the k-th recorded under its title. */
   function contextIndex(state) {
-    const owner = base.info().titlePath.join(' › ');
+    const owner = ownerOf(base.info());
     const k = state.opened.get(owner) ?? 0;
     state.opened.set(owner, k + 1);
     if (record) {
@@ -61,7 +67,7 @@ function replayFixtures(options) {
       return state.contexts++;
     }
     let seen = -1;
-    const index = state.recording.owners.findIndex((w) => w === owner && ++seen === k);
+    const index = state.recording.owners.findIndex((w) => w.replaceAll('\\', '/') === owner && ++seen === k);
     return index === -1 ? state.recording.owners.length + state.contexts++ : index;
   }
 
@@ -168,7 +174,7 @@ function replayFixtures(options) {
   function sorteio() {
     const info = base.info();
     const state = stateOf(info.file);
-    const owner = info.titlePath.join(' › ');
+    const owner = ownerOf(info);
     const seed = ((state.seeds.get(owner) ?? [...owner].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7)) + 0x6d2b79f5) | 0;
     state.seeds.set(owner, seed);
     let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
@@ -205,6 +211,7 @@ function replayFixtures(options) {
   }
 
   const test = base.extend({
+    ...hermeticFixtures(),
     recorder: [async ({ browser }, use) => {
       const original = browser.newContext.bind(browser);
       browser.newContext = async (opts) => {

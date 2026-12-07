@@ -25,6 +25,8 @@ const DEFAULTS = Object.freeze({
   network: { replay: null },
   recordings: { dir: null, ignore: [] },
   blur: { selectors: [], patterns: [], columns: [] },
+  budget: { minutes: null },
+  linux: { cpus: 2, memory: '3g' },
   insecure: false,
   playwright: {},
   playwrightConfig: null,

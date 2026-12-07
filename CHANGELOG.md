@@ -1,8 +1,17 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - **License:** changed from PolyForm Shield 1.0.0 to AGPL-3.0, with a commercial license available.
+- Hermetic suites: the core and `anye2e/replay` fixtures close the browser contexts a test leaves open
+  (polluters) and annotate them; `results.json` marks `polluter`, `slow` (over half the timeout) and
+  `line` per test, and `run` lists flaky, victims, polluters and slow tests.
+- `run --isolation`: reruns each failed test alone (up to 10) and lists those that pass as victims.
+- `run --linux`: the same run in the official Playwright Linux image, with `linux.cpus` and
+  `linux.memory`, on the working tree as it is.
+- `budget.minutes`: caps the run through Playwright's global timeout.
+- `anye2e/replay`: the recording key uses `/` on every OS, so a recording made on Windows replays on Linux.
+- The e2e skill states the hermetic rules: no async wait, polluter, brittle or victim.
 
 ## 1.2.1
 
