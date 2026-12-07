@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **License:** changed from PolyForm Shield 1.0.0 to AGPL-3.0, with a commercial license available.
+
 ## 1.2.1
 
 - The README and the e2e skill install `#semver:^1.2`.
