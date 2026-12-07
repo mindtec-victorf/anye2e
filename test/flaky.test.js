@@ -44,3 +44,11 @@ test('a test that runs once has no attempts list', () => {
   const [t] = report([['opens', 'passed', 0]]);
   assert.strictEqual(t.attempts, undefined);
 });
+
+test('marks slow tests, polluters and the line', () => {
+  const r = new Reporter();
+  r.onTestEnd({ ...fake('slow'), timeout: 1000, location: { file: spec, line: 7 }, annotations: [{ type: 'anye2e-polluter', description: '2' }] }, { ...outcome('passed'), duration: 600 });
+  r.onEnd();
+  const [t] = JSON.parse(fs.readFileSync(path.join(runDir, 'results.json'), 'utf8')).tests;
+  assert.deepStrictEqual([t.slow, t.polluter, t.line], [true, 2, 7]);
+});

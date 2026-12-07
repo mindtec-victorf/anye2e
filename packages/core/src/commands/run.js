@@ -13,6 +13,7 @@ const { createEvents } = require('../events');
 const { explain } = require('../select');
 const { DependencyError } = require('../errors');
 const { preflight } = require('../preflight');
+const { runInLinux } = require('../linux');
 
 const POST_RUN = [];
 
@@ -55,13 +56,36 @@ async function assertReachable(baseURL) {
   }
 }
 
-/** Counts the outcomes recorded in a run's results.json. */
+/** Reads a run's results.json: outcome counts, flaky tests, polluters (contexts left open), slow tests (over half their timeout, slowest first) and failures with their `spec:line`. */
 function outcomes(runDir) {
   const file = path.join(runDir, 'results.json');
   const tests = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).tests : [];
   const count = (st) => tests.filter((t) => t.status === st).length;
-  const flaky = tests.filter((t) => t.flaky).map((t) => `${t.spec} › ${t.title}`);
-  return { passed: count('passed'), failed: count('failed'), skipped: count('skipped'), flaky };
+  const name = (t) => `${t.spec} › ${t.title}`;
+  return {
+    passed: count('passed'), failed: count('failed'), skipped: count('skipped'),
+    flaky: tests.filter((t) => t.flaky).map(name),
+    polluters: tests.filter((t) => t.polluter).map((t) => `${name(t)} (${t.polluter})`),
+    slow: tests.filter((t) => t.slow).sort((a, b) => b.durationMs - a.durationMs).map((t) => `${name(t)} (${Math.round(t.durationMs / 1000)} s)`),
+    failures: tests.filter((t) => t.status === 'failed').map((t) => ({ name: name(t), at: `${t.spec}:${t.line}` })),
+  };
+}
+
+const MAX_ISOLATED = 10;
+
+/** Runs each failed test again alone (its `spec:line`, one worker, its own folder and run context under `isolation/`) and returns the names of those that pass: victims of an order dependency. Reruns at most MAX_ISOLATED and says how many it skipped. */
+async function victims({ config, mode, runDir, contextFile, failures, say }) {
+  if (failures.length > MAX_ISOLATED) say(`isolation: ${failures.length - MAX_ISOLATED} failed test(s) not rerun (limit ${MAX_ISOLATED})\n`);
+  const found = [];
+  for (const [i, f] of failures.slice(0, MAX_ISOLATED).entries()) {
+    const dir = path.join(runDir, 'isolation', String(i));
+    fs.mkdirSync(dir, { recursive: true });
+    const own = path.join(dir, 'context.json');
+    fs.writeFileSync(own, JSON.stringify({ ...JSON.parse(fs.readFileSync(contextFile, 'utf8')), runDir: dir, eventsFile: path.join(dir, 'events.ndjson'), ledger: path.join(dir, 'ledger.jsonl') }));
+    const { exitCode } = await runPlaywright({ config, files: [], mode, extra: [f.at, '--workers=1'], runDir: dir, contextFile: own, quiet: true }).done;
+    if (exitCode === 0) found.push(f.name);
+  }
+  return found;
 }
 
 /** `(argv: string[]) => { own: string[], playwright: string[] }`: splits the arguments of `run` at the first `--`; what comes before is for AnyE2E, what comes after goes unchanged to Playwright Test (`-- --project=web --pass-with-no-tests`). Without `--`, every argument is for AnyE2E. */
@@ -70,15 +94,20 @@ function splitArgs(argv) {
   return cut < 0 ? { own: argv, playwright: [] } : { own: argv.slice(0, cut), playwright: argv.slice(cut + 1) };
 }
 
-/** Runs the specs selected for the current event, logging every step to the run's event file. Arguments after `--` go to Playwright Test. `--repeat N` runs each test N times and lists the tests whose outcomes mix passed and failed as flaky; `--cpu N` (or `Nx`) slows the CPU of every Chromium page N times, to show the tests that pass only on a fast machine. */
+/** Runs the specs selected for the current event, logging every step to the run's event file. Arguments after `--` go to Playwright Test. `--repeat N` runs each test N times and lists the tests whose outcomes mix passed and failed as flaky; `--cpu N` (or `Nx`) slows the CPU of every Chromium page N times, to show the tests that pass only on a fast machine; `--isolation` runs each failed test again alone and lists as victims (order-dependent) those that pass. `budget.minutes` caps the Playwright run; `--linux` runs the same command in the gate's Linux container (linux.js). The result also lists polluters and slow tests. */
 async function run(argv) {
   const split = splitArgs(argv);
+  if (split.own.includes('--linux')) {
+    const at = split.own.indexOf('--linux');
+    return runInLinux(argv.filter((_, i) => i !== at), await loadConfig(process.cwd()));
+  }
   const { values } = parseArgs({
     args: split.own,
     options: {
       event: { type: 'string' }, base: { type: 'string' }, all: { type: 'boolean' }, mode: { type: 'string' },
       shard: { type: 'string' }, env: { type: 'string' }, 'record-network': { type: 'boolean' },
       events: { type: 'boolean' }, json: { type: 'boolean' }, repeat: { type: 'string' }, cpu: { type: 'string' },
+      isolation: { type: 'boolean' },
     },
   });
   const repeat = values.repeat === undefined ? 1 : Number(values.repeat);
@@ -102,7 +131,7 @@ async function run(argv) {
   const emit = createEvents(eventsFile, startedAtMs);
   const stopTail = values.events ? tail(eventsFile) : () => {};
   const rel = (p) => path.relative(config.cwd, p);
-  const result = { schema: 'anye2e.run/1', ok: false, id, policy: null, selected: 0, passed: 0, failed: 0, skipped: 0, flaky: [], status: null, results: rel(path.join(runDir, 'results.json')), report: rel(path.join(runDir, 'index.html')), events: rel(eventsFile) };
+  const result = { schema: 'anye2e.run/1', ok: false, id, policy: null, selected: 0, passed: 0, failed: 0, skipped: 0, flaky: [], polluters: [], slow: [], victims: [], status: null, results: rel(path.join(runDir, 'results.json')), report: rel(path.join(runDir, 'index.html')), events: rel(eventsFile) };
   const finish = (code, extra = {}) => {
     emit('done', { ok: code === 0, code, ...extra });
     stopTail();
@@ -147,7 +176,8 @@ async function run(argv) {
     const contextFile = path.join(runDir, 'context.json');
     fs.writeFileSync(contextFile, JSON.stringify(context, null, 2));
 
-    const pw = runPlaywright({ config, files: s.specs, mode, shard: values.shard, extra: repeat > 1 ? ['--repeat-each', String(repeat), ...split.playwright] : split.playwright, runDir, contextFile, quiet: values.json || values.events });
+    const budget = config.budget.minutes ? ['--global-timeout', String(config.budget.minutes * 60000)] : [];
+    const pw = runPlaywright({ config, files: s.specs, mode, shard: values.shard, extra: [...(repeat > 1 ? ['--repeat-each', String(repeat)] : []), ...budget, ...split.playwright], runDir, contextFile, quiet: values.json || values.events });
     emit('playwright', { pid: pw.child.pid });
     let stopped = false;
     const onStop = () => { stopped = true; pw.child.kill('SIGTERM'); };
@@ -156,8 +186,11 @@ async function run(argv) {
     const { exitCode } = await pw.done;
     process.removeListener('SIGTERM', onStop);
     process.removeListener('SIGINT', onStop);
-    Object.assign(result, outcomes(runDir));
+    const { failures, ...counts } = outcomes(runDir);
+    Object.assign(result, counts);
     if (stopped) { say('run stopped\n'); return finish(130, { stopped: true }); }
+    if (config.budget.minutes && Date.now() - startedAtMs > config.budget.minutes * 60000) say(`over budget: the run passed budget.minutes (${config.budget.minutes})\n`);
+    if (values.isolation && failures.length) result.victims = await victims({ config, mode, runDir, contextFile, failures, say });
 
     let code = exitCode === 0 ? 0 : 1;
     for (const { name, step } of POST_RUN) {
@@ -165,7 +198,11 @@ async function run(argv) {
       emit('post', { step: name, code: contribution });
       code = Math.max(code, contribution);
     }
-    if (result.flaky.length) say(`flaky (passed and failed across attempts): ${result.flaky.length}\n${result.flaky.map((t) => `  ${t}\n`).join('')}`);
+    const list = (label, items) => { if (items.length) say(`${label}: ${items.length}\n${items.map((t) => `  ${t}\n`).join('')}`); };
+    list('flaky (passed and failed across attempts)', result.flaky);
+    list('victims (fail in the suite, pass alone: order-dependent)', result.victims);
+    list('polluters (left browser contexts open, closed by AnyE2E)', result.polluters);
+    list('slow (over half the timeout)', result.slow);
     say(`results: ${result.results}\n`);
     return finish(code);
   } catch (e) {

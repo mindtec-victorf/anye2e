@@ -28,6 +28,17 @@ already exposes, in this order: the URL after saving (`/benefits/12` or `?id=12`
 - Wait for a condition (`expect(locator).toBeVisible()`, a response), never a fixed sleep.
 - Raw technical errors shown to the user (stack traces, SQL) are failures.
 
+## Hermetic tests
+
+- **No async wait:** wait for a state, never a duration.
+- **No polluter:** close every context, page and record the test opens; prefer the `page`/`context` fixtures.
+- **No brittle:** each test passes alone. Shared state only in `beforeAll`, released in `afterAll`.
+- **No victim:** each test passes in any order, in the full suite.
+- **Hermetic:** passes on the gate's OS and resources (`run --linux`).
+- **Budget:** a test over half its timeout is a finding; suite growth needs a reason.
+- **Flaky:** quarantine with a deadline and fix; never a retry.
+- **Hover:** after navigating, park the mouse off hover-triggered UI; Linux starts the cursor at (0, 0).
+
 ## Golden persistence path
 
 Listing → Create → Listing (new item appears) → Edit → Listing (change reflected), with

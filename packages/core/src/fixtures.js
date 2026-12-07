@@ -7,6 +7,7 @@ const { runtimeContext } = require('./context');
 const { recorderScript } = require('./guide/recorder');
 const { inPageBlur, inPageUnblur } = require('./guide/blur');
 const { installVitals } = require('./vitals');
+const { hermeticFixtures } = require('./hermetic');
 
 /** Turns a path or title into a file-name-safe slug. */
 function slug(text) {
@@ -102,6 +103,7 @@ async function throttleCpu(context, rate = runtimeContext().cpu || 1) {
 }
 
 const test = base.test.extend({
+  ...hermeticFixtures(),
   cpu: [async ({ context }, use) => {
     await throttleCpu(context);
     await use();
@@ -252,4 +254,4 @@ const test = base.test.extend({
   }, { auto: true }],
 });
 
-module.exports = { test, expect: base.expect, fillUri, parseServerTiming, newStamp, throttleCpu };
+module.exports = { test, expect: base.expect, fillUri, parseServerTiming, newStamp, throttleCpu, hermeticFixtures };

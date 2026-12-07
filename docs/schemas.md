@@ -12,8 +12,8 @@ edges). Keys and lists are sorted.
 ## `anye2e.results/1` — `.anye2e/runs/<id>/results.json`
 
 `run` (`id`, `event`, `policy`, `mode`, `sha`, `startedAt`, `finishedAt`), `selection`
-(`all`, `specs`, `reasons`, `why`) and `tests[]` (`spec`, `title`, `tags`, `profile`, `status`,
-`durationMs`, `captures[]` with `label` and run-relative `path`, `video`, `har`, `trace`, `error`).
+(`all`, `specs`, `reasons`, `why`) and `tests[]` (`spec`, `line`, `title`, `tags`, `profile`, `status`,
+`durationMs`, `slow` (over half the timeout), `polluter` (contexts left open), `attempts`, `flaky`, `captures[]` with `label` and run-relative `path`, `video`, `har`, `trace`, `error`).
 
 ## `anye2e.perf/1` — `.anye2e/runs/<id>/perf/<spec>.json` and `perf-summary.json`
 
@@ -50,7 +50,7 @@ running now), `failures[]` and `result` (the `done` event).
 
 ## `anye2e.run/1` — last line of `npx anye2e run --json`
 
-`ok`, `id`, `policy`, `selected`, `passed`, `failed`, `skipped`, `status` (commit status state
+`ok`, `id`, `policy`, `selected`, `passed`, `failed`, `skipped`, `flaky`, `polluters`, `slow`, `victims`, `status` (commit status state
 when published) and the run-relative `results`, `report` and `events` paths.
 
 ## `anye2e.preflight/1` — `npx anye2e preflight --json`

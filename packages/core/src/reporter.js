@@ -46,7 +46,7 @@ class AnyE2EReporter {
     return { spec, title: titles.join(' › ') };
   }
 
-  /** Records the outcome, captures and performance data of a finished test. A test that runs again under the same spec and title (a retry, or a repetition from `--repeat`) keeps one entry: `attempts` lists every outcome in order, `flaky` is true when they mix passed and failed, and the status is the last outcome for a retry and failed for a repetition when any earlier repetition failed. */
+  /** Records the outcome, captures and performance data of a finished test, with `slow` when it took over half its timeout and `polluter`, the number of browser contexts it left open (the `anye2e-polluter` annotation). A test that runs again under the same spec and title (a retry, or a repetition from `--repeat`) keeps one entry: `attempts` lists every outcome in order, `flaky` is true when they mix passed and failed, and the status is the last outcome for a retry and failed for a repetition when any earlier repetition failed. */
   onTestEnd(test, result) {
     const { runDir, cwd } = this.ctx;
     const spec = path.relative(cwd, test.location.file).split(path.sep).join('/');
@@ -64,11 +64,14 @@ class AnyE2EReporter {
     const existing = this.tests.findIndex((t) => t.spec === spec && t.title === titles.join(' › '));
     const entry = {
       spec,
+      line: test.location.line,
       title: titles.join(' › '),
       tags: [...tags].sort(),
       profile: (test.annotations.find((a) => a.type === 'profile') || {}).description || null,
       status: result.status === 'timedOut' || result.status === 'interrupted' ? 'failed' : result.status,
       durationMs: result.duration,
+      slow: Boolean(test.timeout) && result.duration > test.timeout / 2,
+      polluter: Number((test.annotations.find((a) => a.type === 'anye2e-polluter') || {}).description || 0),
       steps: stepsAtt ? JSON.parse((stepsAtt.body || fs.readFileSync(stepsAtt.path)).toString('utf8')) : null,
       captures: result.attachments.filter((a) => a.name.startsWith('capture:') && a.path).map((a) => ({ label: a.name.slice(8), path: rel(a.path) })),
       video: find('video') ? rel(find('video').path) : null,

@@ -36,6 +36,8 @@
 | `status.context` | `'anye2e/full'` | Commit status name. |
 | `status.publish` | `'auto'` | `'auto'` or `'off'`. |
 | `status.reportUrl` | `null` | Link template with `{run}` and `{sha}`. |
+| `budget.minutes` | `null` | Run-time budget: the Playwright run stops past it (`--global-timeout`) and `run` says it went over. |
+| `linux` | `{ cpus: 2, memory: '3g' }` | Resources of the `run --linux` container. |
 | `insecure` | `false` | Accept invalid TLS certificates. |
 | `playwright` | `{}` | JSON values merged into the generated Playwright config; assertions time out after 2 s unless `playwright.expect.timeout` says otherwise. |
 | `playwrightConfig` | `null` | Path of the project's own Playwright config. When set, `run` uses it as is (projects, setup, `use`, the app it starts) instead of a generated one, adds the AnyE2E, JUnit and line reporters and the run's artifacts folder, and skips the reachability check, since the config starts the app. Profile sessions are not prepared. |
@@ -46,7 +48,7 @@
 | Command | Does |
 |---|---|
 | `npx anye2e init [--run-on local\|ci] [--hook]` | Scaffold config, example spec, requirements, workflow or hook. |
-| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network] [--repeat n] [--cpu n] [--events] [--json] [-- <playwright args>]` | Select, run and report; `--events` streams the event log, `--json` ends with the run result, and the arguments after `--` go to Playwright Test. `--repeat n` runs each test n times and lists as flaky the tests whose outcomes mix passed and failed; `--cpu n` slows the CPU of every Chromium page n times (projects with their own fixtures call `throttleCpu(context)`). |
+| `npx anye2e run [--all] [--event e] [--base ref] [--mode m] [--env name] [--shard i/n] [--record-network] [--repeat n] [--cpu n] [--isolation] [--linux] [--events] [--json] [-- <playwright args>]` | Select, run and report; `--events` streams the event log, `--json` ends with the run result, and the arguments after `--` go to Playwright Test. `--repeat n` runs each test n times and lists as flaky the tests whose outcomes mix passed and failed; `--cpu n` slows the CPU of every Chromium page n times (projects with their own fixtures call `throttleCpu(context)`). `--isolation` reruns each failed test alone (up to 10) and lists those that pass as victims. `--linux` runs the same command in the official Playwright Linux image with the `linux` resources, on the working tree as it is; needs Docker and `playwrightConfig`. |
 | `npx anye2e preflight [--json] [--dismiss id] [--hours n]` | List missing pieces (adapter) with the install command; `--dismiss` silences one for 8 hours. |
 | `npx anye2e impact [--json]` | Show the selection and its reasons. |
 | `npx anye2e status [--run id] [--json]` | State of the latest run from its event log. |
