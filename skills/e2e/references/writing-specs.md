@@ -30,7 +30,7 @@ already exposes, in this order: the URL after saving (`/benefits/12` or `?id=12`
 
 ## Hermetic tests
 
-- **No async wait:** wait for a state, never a duration.
+- **No async wait:** wait for a state, never a duration. A debounced write (autosave): wait for "saved" after each edit, or the number of requests depends on machine speed and replay serves the wrong state.
 - **No polluter:** close every context, page and record the test opens; prefer the `page`/`context` fixtures.
 - **No brittle:** each test passes alone. Shared state only in `beforeAll`, released in `afterAll`.
 - **No victim:** each test passes in any order, in the full suite.
