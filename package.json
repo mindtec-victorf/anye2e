@@ -2,7 +2,7 @@
   "name": "anye2e",
   "version": "1.2.1",
   "description": "Versioned end-to-end suites for any web stack: run what a change affects, prove the full suite per commit, and report performance per request.",
-  "license": "PolyForm-Shield-1.0.0",
+  "license": "AGPL-3.0-only",
   "author": "AnyE2E contributors",
   "bin": {
     "anye2e": "packages/core/bin/anye2e.js"

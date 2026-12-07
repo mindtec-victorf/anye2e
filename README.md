@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/mindtec-victorf/anye2e/actions/workflows/ci.yml"><img src="https://github.com/mindtec-victorf/anye2e/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Shield%201.0.0-blue.svg" alt="License: PolyForm Shield 1.0.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a>
   <img src="https://img.shields.io/badge/node-%3E%3D22.13-brightgreen.svg" alt="Node >= 22.13">
   <br>
   <img src="https://img.shields.io/badge/Windows-supported-0078D6?logo=windows&logoColor=white" alt="Windows">
@@ -115,4 +115,10 @@ or newer. Laravel 8–13 has an official adapter, and Fastify servers get the fa
 - [docs/schemas.md](docs/schemas.md): the files a run writes.
 - [CONTRIBUTING.md](CONTRIBUTING.md): adapters for new stacks are the most wanted contribution.
 
-[PolyForm Shield 1.0.0](LICENSE): free to use and change, including at work; selling it or offering a competing product is not allowed.
+## License
+
+The code is licensed under the [AGPL-3.0](LICENSE): anyone may use, study, change and redistribute it.
+
+Anyone who offers the software as a network service, changed or not, must publish the source code of their changes under the AGPL.
+
+A commercial license is available for companies that cannot use the AGPL or want other terms. To ask for one, open an issue in this repository titled "Commercial license".
